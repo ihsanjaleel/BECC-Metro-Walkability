@@ -1,0 +1,22 @@
+{
+ "exported": "2026-12-03 14:23",
+ "policy": "Bengaluru TOD Policy, DULT (GO No. UDD 127 PRJ 2022, 17-11-2022)",
+ "walk_speed_kmh": 5.0,
+ "core_minutes": 6,
+ "standard_minutes": 12,
+ "breaks_m": [
+  500.0,
+  1000.0
+ ],
+ "network_scenario": "public",
+ "combined": {
+  "roads_6min_km": 38.0,
+  "roads_12min_km": 138.9
+ },
+ "status_note": "Roads within a 6- and 12-minute walk (TOD Policy walking times) on the public network; roads as a proxy for footpaths.",
+ "sources": {
+  "boundary": "GBA final ward delimitation, 369 wards (19 Nov 2025): 50 BECC wards dissolved",
+  "stations": "BMRCL GTFS (unofficial, Vonter/bmrcl-gtfs, OSM-based), Aug 2026; entrances verified as marked",
+  "network": "OpenStreetMap contributors (ODbL), via Overpass API, data as of 2026-12-02T11:36:27Z"
+ }
+}

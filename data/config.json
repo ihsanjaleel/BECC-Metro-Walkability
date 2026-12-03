@@ -1,0 +1,78 @@
+{
+ "title": "BECC Metro Walkability Viewer",
+ "subtitle": "Roads within a 6- and 12-minute walk of the 13 Purple Line stations in Bengaluru East City Corporation",
+ "center": [
+  77.715,
+  12.99
+ ],
+ "zoom": 13,
+ "extent": [
+  77.55,
+  12.88,
+  77.88,
+  13.1
+ ],
+ "data": {
+  "stations": "data/stations.csv",
+  "lines": "data/metro_lines.geojson",
+  "boundary": "data/becc_boundary.geojson",
+  "wards": "data/becc_wards.geojson",
+  "entrances": "data/entrances.geojson",
+  "circles": "data/circles.geojson",
+  "landuse": "data/landuse_2017.geojson",
+  "roads": "data/reached_roads.geojson"
+ },
+ "lines": {
+  "Purple": "#8C2877"
+ },
+ "zones": {
+  "Core": "#E72463",
+  "Standard": "#2ACAD9"
+ },
+ "landuse": {
+  "field": "group",
+  "colours": {
+   "Residential": "#FFFF00",
+   "Commercial": "#0070FF",
+   "Industrial": "#A020F0",
+   "Educational": "#E60000",
+   "Religious": "#A80000",
+   "Utilities": "#732600",
+   "Parks and recreation": "#38A800",
+   "Vegetated open land": "#98E600",
+   "Agriculture, forest and scrub": "#D3FFBE",
+   "Water bodies": "#73DFFF",
+   "Railway and metro": "#4E4E4E",
+   "Transport terminals": "#9C9C9C",
+   "Vacant land and layouts": "#F5EBD7",
+   "Other": "#CCCCCC"
+  },
+  "note": "Colours follow the URDPFI land-use colour convention: residential yellow, commercial blue, industrial purple, public and semi-public red, recreation green, agriculture light green, transport black/grey."
+ },
+ "planImages": [
+  {
+   "id": "rmp2015",
+   "label": "Revised Master Plan 2015",
+   "type": "xyz",
+   "url": "https://mapwarper.net/layers/tile/2147/{z}/{x}/{y}.png",
+   "note": "Scanned plan georeferenced by volunteers on MapWarper; alignment can be off by tens of metres."
+  }
+ ],
+ "policy": {
+  "walkSpeedKmh": 5,
+  "coreMinutes": 6,
+  "standardMinutes": 12,
+  "coreM": 500,
+  "standardM": 1000,
+  "osmDate": "2 December 2026",
+  "entrances": "BMRCL GTFS (unofficial), August 2026"
+ },
+ "bands": {
+  "0-6 min": "#E72463",
+  "6-12 min": "#2ACAD9"
+ },
+ "combined": {
+  "roads_6min_km": 38.0,
+  "roads_12min_km": 138.9
+ }
+}

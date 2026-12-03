@@ -1,0 +1,111 @@
+"""BECC TOD accessibility analysis - shared settings.
+
+All scripts import this file. Change paths here only.
+Policy source: Bengaluru TOD Policy (DULT), approved by GO No. UDD 127 PRJ 2022, 17-11-2022.
+Page numbers refer to the printed page numbers of the policy.
+"""
+import os
+
+# ---------------------------------------------------------------- folders
+BASE = r"C:\BECC_TOD"                       # this project (independent of MetroWalk)
+METROWALK = r"C:\MetroWalk"                 # earlier project: read only, never written to
+GDB = os.path.join(BASE, "BECC_TOD.gdb")
+INPUTS = os.path.join(BASE, "data", "inputs")
+RAW = os.path.join(BASE, "data", "raw")
+QA = os.path.join(BASE, "outputs", "qa")
+WEB = os.path.join(BASE, "outputs", "web")
+
+# inputs reused from MetroWalk (read only)
+STATIONS_CSV = os.path.join(METROWALK, "inputs", "metro_stations_v2.csv")
+ENTRANCES_CSV = os.path.join(METROWALK, "inputs", "metro_station_entrances_v2.csv")
+METRO_LINES_GEOJSON = os.path.join(METROWALK, "inputs", "metro_lines.geojson")
+TEMPLATE_ND = os.path.join(METROWALK, "MetroWalk.gdb", "Network", "Walk_ND")   # used only as a template
+TEMPLATE_XML = os.path.join(BASE, "data", "walk_nd_template.xml")
+
+# inputs prepared for this project (in data\inputs)
+BECC_WARDS_GEOJSON = os.path.join(INPUTS, "becc_wards.geojson")
+BECC_BOUNDARY_GEOJSON = os.path.join(INPUTS, "becc_boundary.geojson")
+
+# ---------------------------------------------------------------- coordinate systems
+UTM_WKID = 32643    # WGS 1984 UTM Zone 43N, metres: all processing
+WGS_WKID = 4326     # GeoJSON export only
+
+# ---------------------------------------------------------------- policy parameters
+WALK_SPEED_KMH = 5.0    # Ch. 2, footnote 3, p. 2: "Assuming a walk speed of up to 5kmph"
+CORE_MIN = 6            # Ch. 2, p. 2: "The area within a 6-minute walk to the station represents the Core TOD Zone"
+STANDARD_MIN = 12       # Table 1, p. 3: Standard TOD Zone "6- minute cycling time (or 12 minutes of walking)"
+
+
+def minutes_to_metres(minutes, speed_kmh=WALK_SPEED_KMH):
+    """Network walking distance for a walking time. 5 km/h -> 83.33 m/min: 6 min = 500 m, 12 min = 1000 m."""
+    return round(speed_kmh * 1000.0 / 60.0 * minutes, 1)
+
+
+BREAKS = [(CORE_MIN, minutes_to_metres(CORE_MIN)), (STANDARD_MIN, minutes_to_metres(STANDARD_MIN))]
+
+# optional analysis-only runs (not TOD zones; off by default)
+RUN_SLOW_WALK_TEST = False      # same breaks at 4 km/h (older people, people with disabilities)
+SLOW_WALK_KMH = 4.0
+RUN_CORRIDOR_CHECK = False      # Annexure p. i: Distance from Corridor buffers, 500 m and 1000 m, for comparison only
+
+# ---------------------------------------------------------------- analysis settings (assumptions, see docs\METHOD.md)
+POLYGON_TRIM_M = 25             # service-area polygon trim around reachable street lines (was 50 in the first run)
+RAIL_CORRIDOR_HALF_M = 6        # half-width of land removed along each railway track (rail, narrow gauge)
+BLOCK_FRONTAGE_SHARE = 0.5      # block-based zones: share of a block's street frontage that must be reached
+BLOCK_SNAP_M = 15               # a block edge counts as street frontage if it lies within this of a street line
+BLOCK_FILL_HOLES_HA = 1.0       # block-based zones: enclosed gaps smaller than this are filled
+BLOCK_STRIP_M = 25              # block-based zones: from blocks below the share, only this strip along reached streets
+SEARCH_TOLERANCE_M = 40         # an entrance further than this from a usable link is reported, not snapped
+INCLUDE_OUTSIDE_STATION_M = 1000  # stations outside BECC with an entrance within this of the boundary are included
+STUDY_BUFFER_M = 2000           # street network kept around each entrance (12-min limit + room for detours)
+TRAVEL_MODE = "Walking Distance"  # travel mode from the MetroWalk network template (cost = length in metres)
+
+# network scenarios: which link statuses each network contains
+SCENARIOS = {
+    "public": ["Public"],                                   # base result: zones are drawn from this
+    "conditional": ["Public", "Conditional"],               # + ticketed FOBs, station premises, permissive links
+    "all": ["Public", "Conditional", "Uncertain"],          # + unverified links: shows what verification could change
+}
+BASE_SCENARIO = "public"
+
+# ---------------------------------------------------------------- OpenStreetMap download
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+]
+
+for _d in (INPUTS, RAW, QA, WEB):
+    os.makedirs(_d, exist_ok=True)
+
+
+def fc(name, dataset=None):
+    """Full path of a feature class in the project geodatabase."""
+    return os.path.join(GDB, dataset, name) if dataset else os.path.join(GDB, name)
+
+
+NET_DIR = os.path.join(BASE, "networks")
+
+
+def net_gdb(scenario):
+    """Each scenario gets its own small geodatabase, because a feature class name (walk_lines,
+    fixed by the template) may exist only once per geodatabase."""
+    return os.path.join(NET_DIR, f"net_{scenario}.gdb")
+
+
+def net_lines(scenario):
+    """walk_lines feature class of a scenario network."""
+    return os.path.join(net_gdb(scenario), "Net", "walk_lines")
+
+
+def network_path(scenario):
+    """Path of the network dataset built in step 4 for a scenario."""
+    import arcpy
+    fd = os.path.join(net_gdb(scenario), "Net")
+    old = arcpy.env.workspace
+    arcpy.env.workspace = fd
+    nds = arcpy.ListDatasets(feature_type="Network") or []
+    arcpy.env.workspace = old
+    if not nds:
+        raise SystemExit(f"No network dataset in {fd}. Run 04_build_networks.py first.")
+    return os.path.join(fd, nds[0])
