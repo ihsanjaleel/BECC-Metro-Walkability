@@ -26,7 +26,7 @@
   "Purple": "#8C2877"
  },
  "zones": {
-  "Core": "#E72463",
+  "Core": "#1F3E96",
   "Standard": "#2ACAD9"
  },
  "landuse": {
@@ -68,11 +68,16 @@
   "entrances": "BMRCL GTFS (unofficial), August 2026"
  },
  "bands": {
-  "0-6 min": "#E72463",
+  "0-6 min": "#1F3E96",
   "6-12 min": "#2ACAD9"
  },
  "combined": {
+<<<<<<< Updated upstream
   "roads_6min_km": 51.4,
   "roads_12min_km": 152.2
+=======
+  "roads_6min_km": 51.6,
+  "roads_12min_km": 152.5
+>>>>>>> Stashed changes
  }
 }

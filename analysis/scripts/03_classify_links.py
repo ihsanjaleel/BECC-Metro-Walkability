@@ -34,7 +34,22 @@ nodes = {e["id"]: (e["lon"], e["lat"]) for e in ways_js if e["type"] == "node"}
 DRAWN = {}
 _way_by_id = {e["id"]: e for e in ways_js if e["type"] == "way"}
 for k, d in enumerate(getattr(C, "DRAWN_WALKWAYS", [])):
+<<<<<<< Updated upstream
     tw, a = _way_by_id.get(d["to_way"]), nodes.get(d["from_node"])
+=======
+    a = nodes.get(d["from_node"])
+    if d.get("to_node"):                               # walkway to an existing OSM node
+        if a is None or d["to_node"] not in nodes:
+            print(f"Drawn walkway {d['id']}: node {d['from_node']} or {d['to_node']} not in the download - skipped")
+            continue
+        ways_js.append({"type": "way", "id": d["id"], "nodes": [d["from_node"], d["to_node"]],
+                        "tags": {"highway": "footway", "becc_drawn": "yes"}})
+        DRAWN[d["id"]] = d
+        b = nodes[d["to_node"]]
+        print(f"Drawn walkway {d['id']}: {round((((a[0] - b[0]) * 111320 * 0.9744) ** 2 + ((a[1] - b[1]) * 110574) ** 2) ** 0.5, 1)} m to node {d['to_node']}")
+        continue
+    tw = _way_by_id.get(d["to_way"])
+>>>>>>> Stashed changes
     if tw is None or a is None:
         print(f"Drawn walkway {d['id']}: OSM way {d['to_way']} or node {d['from_node']} not in the download - skipped")
         continue
@@ -64,6 +79,10 @@ for k, d in enumerate(getattr(C, "DRAWN_WALKWAYS", [])):
                     "tags": {"highway": "footway", "becc_drawn": "yes"}})
     DRAWN[d["id"]] = d
     print(f"Drawn walkway {d['id']}: {round(best[0] ** 0.5, 1)} m to way {d['to_way']}")
+<<<<<<< Updated upstream
+=======
+REMOVED = {d["osm_id"]: d["note"] for d in getattr(C, "REMOVED_WAYS", [])}
+>>>>>>> Stashed changes
 point_tags = {e["id"]: e.get("tags", {}) for e in areas_js if e["type"] == "node"}
 
 # ---------------------------------------------------------------- 1. tag rules and splitting at junctions
@@ -93,7 +112,81 @@ for e in ways_js:
                 flags.add("gate")
         if pt.get("railway") == "crossing" and status == "Public":
             status, reason = "Conditional", "at-grade pedestrian railway crossing (verify legality and safety)"
+    if e["id"] in REMOVED:
+        status, reason = "Excluded", "Removed (BECC_TOD): " + REMOVED[e["id"]]
     links.append(dict(id=e["id"], tags=t, nodes=e["nodes"], status=status, reason=reason, rc=rc, flags=flags))
+
+# road-centreline method: join stairs, bridges and paths left hanging by the dropped sidewalks to the nearest road
+KX, KY = 111320 * 0.9744, 110574
+dropped_nodes = {n for l in links if l["reason"].startswith("Separately drawn") for n in l["nodes"]}
+deg = defaultdict(int)
+for l in links:
+    if l["status"] != "Excluded":
+        for n in l["nodes"]:
+            deg[n] += 1
+road_links = [l for l in links if l["status"] == "Public" and l["tags"].get("highway") in (set(R.MAIN) | set(R.LOCAL))]
+cells = defaultdict(list)                               # 100 m grid of road segments for a quick nearest search
+for l in road_links:
+    for i in range(len(l["nodes"]) - 1):
+        p, q = nodes.get(l["nodes"][i]), nodes.get(l["nodes"][i + 1])
+        if p and q:
+            for cx in range(int(min(p[0], q[0]) * KX // 100), int(max(p[0], q[0]) * KX // 100) + 1):
+                for cy in range(int(min(p[1], q[1]) * KY // 100), int(max(p[1], q[1]) * KY // 100) + 1):
+                    cells[(cx, cy)].append((l, i))
+skip = set(getattr(C, "NO_AUTO_JOIN_NODES", []))
+maxd = getattr(C, "AUTO_JOIN_MAX_M", 30)
+AUTO, joins = {}, []
+for l in [l for l in links if l["status"] != "Excluded" and l["tags"].get("highway") in R.PATHS and l["rc"] != "Sidewalk"]:
+    for n in {l["nodes"][0], l["nodes"][-1]}:
+        if n not in nodes or n in skip or deg[n] != 1 or n not in dropped_nodes:
+            continue
+        a = nodes[n]
+        cx, cy = int(a[0] * KX // 100), int(a[1] * KY // 100)
+        best = None
+        for c in [(cx + i, cy + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+            for rl, i in cells.get(c, []):
+                p, q = nodes[rl["nodes"][i]], nodes[rl["nodes"][i + 1]]
+                dx, dy = (q[0] - p[0]) * KX, (q[1] - p[1]) * KY
+                L2 = dx * dx + dy * dy or 1e-9
+                t = max(0.0, min(1.0, ((a[0] - p[0]) * KX * dx + (a[1] - p[1]) * KY * dy) / L2))
+                f = (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+                dd = (((a[0] - f[0]) * KX) ** 2 + ((a[1] - f[1]) * KY) ** 2) ** 0.5
+                if best is None or dd < best[0]:
+                    best = (dd, rl, i, t, f)
+        if best is None or best[0] > maxd:
+            continue
+        dd, rl, i, t, f = best
+        if dd < 0.5 and 0.001 < t < 0.999:                # path end already on the road line: share the node
+            rl["nodes"].insert(i + 1, n)
+            joins.append(dict(id="(shared node)", from_node=n, from_way=l["id"], to_way=rl["id"], dist_m=round(dd, 1)))
+            continue
+        if t <= 0.001:
+            end = rl["nodes"][i]
+        elif t >= 0.999:
+            end = rl["nodes"][i + 1]
+        else:
+            end = -(1000 + len(joins))
+            nodes[end] = f
+            rl["nodes"].insert(i + 1, end)
+        aid = f"a-{len(AUTO) + 1}"
+        joins.append(dict(id=aid, from_node=n, from_way=l["id"], to_way=rl["id"], dist_m=round(dd, 1)))
+        AUTO[aid] = f"Joined to the road centreline (drawn sidewalk dropped): {round(dd, 1)} m from OSM way {l['id']}"
+        links.append(dict(id=aid, tags={"highway": "footway", "becc_auto": "yes"}, nodes=[n, end], status="Public",
+                          reason=AUTO[aid], rc="Footway", flags=set()))
+        # rebuild the grid entries of this road link, whose node list just changed
+        for c in list(cells):
+            cells[c] = [(x, j) for x, j in cells[c] if x is not rl]
+        for j in range(len(rl["nodes"]) - 1):
+            p, q = nodes.get(rl["nodes"][j]), nodes.get(rl["nodes"][j + 1])
+            if p and q:
+                for cx2 in range(int(min(p[0], q[0]) * KX // 100), int(max(p[0], q[0]) * KX // 100) + 1):
+                    for cy2 in range(int(min(p[1], q[1]) * KY // 100), int(max(p[1], q[1]) * KY // 100) + 1):
+                        cells[(cx2, cy2)].append((rl, j))
+with open(os.path.join(C.QA, "03_auto_joins.csv"), "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=["id", "from_node", "from_way", "to_way", "dist_m"])
+    w.writeheader()
+    w.writerows(joins)
+print(f"Links joined to the road centreline after dropping drawn sidewalks: {len(joins)} (outputs\\qa\\03_auto_joins.csv)")
 
 splits = R.split_points([l["nodes"] for l in links])
 print(f"OSM ways kept as links: {len(links)}; railway lines: {len(rails)}")
@@ -231,6 +324,13 @@ with arcpy.da.UpdateCursor(L, ["OID@", "osm_id", "road_class", "status", "reason
         share = {h: v / ln for h, v in inside.get(oid, {}).items()} if ln > 0 else {}
         if osm in DRAWN:
             st, why = "Public", "Drawn walkway (BECC_TOD): " + DRAWN[osm]["note"]
+<<<<<<< Updated upstream
+=======
+        elif osm in AUTO:
+            st, why = "Public", AUTO[osm]
+        elif why and why.startswith(("Removed (BECC_TOD)", "Separately drawn")):
+            pass
+>>>>>>> Stashed changes
         elif st != "Excluded":
             if "named_flyover" in fl and ("road_bridge" in fl or "road_underpass" in fl):
                 st, why = "Excluded", "Named flyover / elevated road / vehicle underpass"

@@ -44,6 +44,7 @@ save(ml, "metro_lines", ["line", "colour", "description", "source"], tol=2)
 ent["verified"] = ent["verified"].fillna("")
 save(ent, "entrances", ["station_id", "station_name", "entrance_id", "entrance_name", "verified", "source"])
 roads["name"] = roads["name"].fillna("")
+roads = roads[roads["road_class"].isin(["Arterial", "Sub-arterial", "Collector", "Local", "Service road"])]   # roads only
 save(roads, "reached_roads", ["station_id", "minutes", "band", "road_class", "name", "length_m"], tol=1)
 
 # --- straight-line circles from entrances (comparison only)

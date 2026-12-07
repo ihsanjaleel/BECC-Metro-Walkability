@@ -150,7 +150,8 @@
     return [new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#fff', width: 8 }) }),
             new ol.style.Style({ stroke: new ol.style.Stroke({ color: f.get('colour') || lineCol(f.get('line')), width: 4.5 }) })];
   }
-  // reached roads: colour by time band, width by road type; footpaths thin and dashed.
+  // reached roads: colour by time band, width by road type. Pedestrian-only links are used for routing but not drawn
+  // (road-centreline method).
   // With a station selected, the other stations' roads are dimmed.
   var roadSt = {};
   var WIDTH = { 'Arterial': 5, 'Sub-arterial': 4.2, 'Collector': 3.6, 'Local': 2.6, 'Service road': 2, 'Track': 2 };
@@ -158,6 +159,7 @@
   function band(f) { return f.get('band') || (+f.get('minutes') === 6 ? '0-6 min' : '6-12 min'); }
   function roadStyle(f, res) {
     var rc = f.get('road_class'), b = band(f), sel = selected && selected.id === f.get('station_id'), dim = selected && !sel;
+    if (isPath(rc)) return null;
     var zoomOut = res > 12, k = rc + b + sel + dim + zoomOut;
     if (!roadSt[k]) {
       var w = isPath(rc) ? 1.6 : WIDTH[rc]; if (zoomOut) w = Math.max(1.2, w * 0.6);
@@ -225,7 +227,7 @@
 
     $('roadLegend').innerHTML = ['0-6 min', '6-12 min'].map(function (b) {
       return '<span class="sw line" style="background:' + bandCol(b) + '"></span><span>' + (b === '0-6 min' ? 'Within 6 minutes (500 m)' : '6 to 12 minutes (1,000 m)') + '</span><span class="n"></span>';
-    }).join('') + '<span class="sw line" style="background:repeating-linear-gradient(90deg,#5C5C5C 0 4px,transparent 4px 7px);height:3px"></span><span>Footpath or path</span><span></span>' +
+    }).join('') +
       (CFG.combined ? '<span></span><span class="n" style="grid-column:2 / 4">All stations, each road counted once: ' + f1(CFG.combined.roads_6min_km) + ' km within 6 min, ' + f1(CFG.combined.roads_12min_km) + ' km within 12 min</span>' : '');
     $('lineLegend').innerHTML = Object.keys(CFG.lines).map(function (l) {
       return '<span class="sw line" style="background:' + lineCol(l) + '"></span><span>' + l + ' Line</span><span class="n">' + STATIONS.length + ' stations</span>';
@@ -263,10 +265,8 @@
     var T = [['Arterial', 'arterial'], ['Sub-arterial', 'sub_arterial'], ['Collector', 'collector'], ['Local street', 'local'], ['Service road', 'service']];
     h += '<table><tr><td class="small">Road type</td><td class="v small">6 min</td><td class="v small">12 min</td></tr>' +
          T.map(function (t) { return '<tr><td>' + t[0] + '</td><td class="v">' + f1(r[t[1] + '_6min_km']) + '</td><td class="v">' + f1(r[t[1] + '_12min_km']) + '</td></tr>'; }).join('') +
-         '<tr><td>Footpaths and paths</td><td class="v">' + f1(r.footpaths_6min_km) + '</td><td class="v">' + f1(r.footpaths_12min_km) + '</td></tr>' +
-         '<tr><td>Mapped sidewalks</td><td class="v">' + f1(r.sidewalks_6min_km) + '</td><td class="v">' + f1(r.sidewalks_12min_km) + '</td></tr>' +
          '<tr><td>Entrances used (not yet verified)</td><td class="v"></td><td class="v">' + esc(r.entrances) + '</td></tr></table>';
-    h += '<p class="small">Road km is centreline length, each stretch counted once. Footpaths and paths are listed separately and not added to road km; sidewalks drawn separately in OpenStreetMap are shown on their own. Public streets and paths only, at ' + (P.walkSpeedKmh || 5) + ' km/h.</p>';
+    h += '<p class="small">Road km is centreline length, each stretch counted once; roads stand in for the footpaths along them. Stairs, foot-over-bridges and stand-alone paths are used to find the routes but are not counted. Public streets and paths only, at ' + (P.walkSpeedKmh || 5) + ' km/h.</p>';
     if (r.notes) h += '<h3>What shapes the reach</h3><ul>' + r.notes.split(' | ').map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
     h += '<div class="actions"><button class="btn primary" id="cZoom">Zoom to roads</button><button class="btn" id="cLink">Copy link</button></div>';
     $('cardBody').innerHTML = h; $('card').hidden = false; $('card').scrollTop = 0;

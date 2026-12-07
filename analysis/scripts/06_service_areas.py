@@ -171,7 +171,7 @@ for scen, speed in runs:
         with arcpy.da.InsertCursor(LINES, ["station_id", "station_name", "scenario", "speed_kmh", "minutes", "cutoff_m",
                                            "length_m", "road_class", "name", "osm_id", "SHAPE@"]) as ins:
             for tc, soid, fp, tpos, g in rows_l:
-                if tc is None:
+                if tc is None or g is None:          # no distance, or a zero-length line with no shape
                     n_skip += 1
                     continue
                 tcm = tc * f_m

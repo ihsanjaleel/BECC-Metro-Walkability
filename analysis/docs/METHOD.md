@@ -34,7 +34,11 @@ The rules are in `scripts\osm_rules.py` and `scripts\03_classify_links.py`. Your
 
 Where OpenStreetMap is missing a connection, or has drawn one wrongly, a walkway is drawn into the network in `scripts\config.py` (`DRAWN_WALKWAYS`). Step 3 adds each one as a public footway from an existing OSM node to the nearest point of an OSM way, and records the reason. Each was checked against satellite imagery (Esri World Imagery, Google Maps) before it was added.
 
+<<<<<<< Updated upstream
 - Benniganahalli, Entrance B (7 Dec 2026): a 35 m walkway from the foot of the Entrance B stairs to Old Madras Road. In OSM the entrance led only through about 115 m of footways to the east, so the nearest junction on Old Madras Road was about 710 m away on foot and no street south of the road fell within 6 minutes. With the walkway it is about 60 m.
+=======
+- Benniganahalli, Entrance B (7 Dec 2026): a 41 m walkway from the foot of the Entrance B stairs across the open forecourt (auto stand) to Old Madras Road at the Swamy Vivekananda Road junction, drawn from Google Street View (Nov 2026). The OSM path running east from the entrance (way 1212109888 and the sidewalks it joined) was wrong and is removed (`REMOVED_WAYS`). Before the fix, the nearest junction on Old Madras Road was about 710 m away on foot.
+>>>>>>> Stashed changes
 
 Entrances missing from the MetroWalk entrance list are added in `scripts\config.py` (`EXTRA_ENTRANCES`) and are marked unverified:
 
@@ -43,7 +47,7 @@ Entrances missing from the MetroWalk entrance list are added in `scripts\config.
 | Status | Rule (first match wins) |
 |---|---|
 | Not a link | Proposed and construction ways; platforms; area outlines |
-| Sidewalks | Separately drawn sidewalks are kept as walk links (class Sidewalk), because station stairs, crossings and footpaths often join the sidewalk rather than the road centreline. They are left out of street-km totals so a road with mapped sidewalks is not counted twice. |
+| Road centreline | Footpath data is incomplete, so walking routes follow road centrelines (decided 7 Dec 2026). Separately drawn sidewalks and the crossings between them are excluded. Stairs, foot-over-bridges, skywalks and stand-alone paths (lanes, park paths) that roads do not cover are kept; any whose end touched only a dropped sidewalk is joined to the nearest public road centreline within 30 m (`outputs\qa\03_auto_joins.csv`). These links are used for routing only and are not counted or shown as footpaths. |
 | Excluded | Motorway; foot=no; access=private/no without foot=yes (except named streets, below); driveways and parking aisles; named flyovers and elevated roads; road bridges or underpasses over 150 m long with no footway tagged; local roads and paths at least 80% inside restricted land (main roads are kept) |
 | Conditional | Footways and steps on bridges that cross a railway (FOB, platform ticket); paths at least 50% inside station premises; access=destination or customers; opening hours; indoor corridors; at-grade pedestrian rail crossings; gates with conditional access |
 | Uncertain | Footways and paths crossing a railway line at grade with no crossing mapped; named residential or larger streets tagged access=private/no (a gated layout or a tagging error); road bridges 60–150 m long; local roads and paths at least 80% inside likely gated premises (campuses, named apartment complexes, commercial or industrial premises; named layouts, nagars, colonies and stages are open neighbourhoods and are not treated as gated); ways with a private gate |
@@ -75,6 +79,7 @@ Entrances missing from the MetroWalk entrance list are added in `scripts\config.
 
 ## 6. Results (7 December 2026)
 
+<<<<<<< Updated upstream
 Public network, centreline km, after the 7 December changes (Benniganahalli Entrance B walkway, Singayyanapalya Entrance B added, unconfirmed links counted as public). All stations combined, each road counted once: **51.4 km of road within 6 minutes and 152.2 km within 12 minutes** (3 December run: 38.0 and 138.9 km).
 
 | Station | Roads, 6 min | Roads, 12 min | Footpaths and paths, 12 min | Extra road km if FOBs / station premises open | Extra if unverified links also open |
@@ -92,5 +97,24 @@ Public network, centreline km, after the 7 December changes (Benniganahalli Entr
 | Singayyanapalya | 6.8 | 27.0 | 0.2 | 0.0 | 3.2 |
 | Sri Sathya Sai Hospital | 2.6 | 7.9 | 0.6 | 0.2 | 0.8 |
 | Whitefield (Kadugodi) | 3.1 | 7.8 | 1.1 | 10.5 | 11.4 |
+=======
+Public network, road-centreline method, after the 7 December changes (sidewalks dropped and stairs/bridges/paths joined to roads; Benniganahalli Entrance B walkway to the Swamy Vivekananda Road junction; Singayyanapalya Entrance B added; unconfirmed links counted as public). All stations combined, each road counted once: **51.6 km of road within 6 minutes and 152.5 km within 12 minutes** (3 December run: 38.0 and 138.9 km).
+
+| Station | Roads, 6 min | Roads, 12 min | Extra road km if FOBs / station premises open | Extra if unverified links also open |
+|---|---|---|---|---|
+| Benniganahalli | 8.3 | 35.1 | 0.0 | 0.3 |
+| Garudacharpalya | 4.0 | 20.0 | 0.0 | 1.3 |
+| Hoodi | 3.1 | 12.8 | 0.0 | 0.8 |
+| Hopefarm Channasandra | 2.6 | 10.2 | 0.0 | 0.6 |
+| Kadugodi Tree Park | 4.7 | 14.1 | 0.0 | 2.1 |
+| Krishnarajapura | 6.4 | 31.3 | 0.0 | 0.1 |
+| Kundalahalli | 1.8 | 7.0 | 0.0 | 0.8 |
+| Nallurahalli | 4.5 | 9.4 | 0.2 | 0.7 |
+| Pattandur Agrahara | 1.8 | 5.6 | 0.6 | 1.4 |
+| Seetharampalya | 2.9 | 13.6 | 0.0 | 0.8 |
+| Singayyanapalya | 6.8 | 27.0 | 0.0 | 3.2 |
+| Sri Sathya Sai Hospital | 2.6 | 7.8 | 0.2 | 0.8 |
+| Whitefield (Kadugodi) | 3.1 | 7.8 | 10.5 | 11.4 |
+>>>>>>> Stashed changes
 
 Station figures by road type are in `outputs\qa\07_station_stats.csv` and the viewer's `data/stations.csv`.

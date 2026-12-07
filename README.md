@@ -20,7 +20,7 @@ Prepared by Janaagraha, December 2026.
 
 | Layer | File |
 | --- | --- |
-| Roads, footpaths and paths within a 6- and 12-minute walk | `data/reached_roads.geojson` |
+| Roads within a 6- and 12-minute walk | `data/reached_roads.geojson` |
 | Stations and their figures | `data/stations.csv` |
 | 500 m and 1 km straight-line circles from the entrances (comparison only, off by default) | `data/circles.geojson` |
 | Purple Line, station entrances | `data/metro_lines.geojson`, `data/entrances.geojson` |
@@ -31,7 +31,6 @@ Prepared by Janaagraha, December 2026.
 Click a station or one of its roads to see:
 
 - the km of road within 6 and 12 minutes, in total and by road type;
-- footpaths and paths, and separately mapped sidewalks, each listed on its own;
 - the entrances used;
 - how many more km of road could be reached if railway foot-over-bridges or unverified links were open.
 
@@ -50,10 +49,14 @@ The `analysis/` folder holds the method notes (`docs/METHOD.md`), the run guide 
 3. **Find the reach.** Solve 500 m and 1,000 m service areas from each station's entrances. The reported km use the **public** network only.
 4. **Measure the roads reached:**
    - **Roads** by centreline length and type, each stretch counted once per station. Divided roads drawn as two carriageways count at half length.
-   - **Footpaths and paths** listed separately.
+   - Footpath data is incomplete, so routes follow road centrelines: separately drawn sidewalks are left out; stairs, foot-over-bridges and stand-alone paths are joined to the nearest road and used for routing only, not counted.
    - The extra km that conditional or uncertain links would add.
 
+<<<<<<< Updated upstream
 Run of 7 December 2026, all stations combined with each road counted once: 51.4 km of road within 6 minutes, 152.2 km within 12 minutes.
+=======
+Run of 7 December 2026, all stations combined with each road counted once: 51.6 km of road within 6 minutes, 152.5 km within 12 minutes.
+>>>>>>> Stashed changes
 
 ## Updating the data
 

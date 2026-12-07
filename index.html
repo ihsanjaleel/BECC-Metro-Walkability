@@ -7,8 +7,13 @@
 <meta name="description" content="Roads within a 6- and 12-minute walk of the metro stations in Bengaluru East City Corporation, measured along public streets and paths, as a proxy for the footpaths people can use to reach the station.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@600;700&display=swap" rel="stylesheet">
+<<<<<<< Updated upstream
 <link rel="stylesheet" href="lib/ol.css?v=3.1">
 <link rel="stylesheet" href="css/style.css?v=3.1">
+=======
+<link rel="stylesheet" href="lib/ol.css?v=3.2">
+<link rel="stylesheet" href="css/style.css?v=3.2">
+>>>>>>> Stashed changes
 </head>
 <body>
 <div id="map" aria-label="Map of roads within walking distance of BECC metro stations"></div>
@@ -43,7 +48,7 @@
       <div class="layer">
         <label class="layer-row"><input type="checkbox" id="lyrRoads" checked><span class="layer-name">Roads within a 6- and 12-minute walk</span></label>
         <div class="legend" id="roadLegend"></div>
-        <div class="hint">Roads, footpaths and paths that can be reached on foot from the station entrances within 6 minutes (500 m) and 12 minutes (1,000 m) along public streets and paths at 5 km/h. Thicker lines are bigger roads; thin dashed lines are footpaths and paths.</div>
+        <div class="hint">Roads that can be reached on foot from the station entrances within 6 minutes (500 m) and 12 minutes (1,000 m), measured along road centrelines at 5 km/h. Thicker lines are bigger roads.</div>
       </div>
 
       <div class="layer">
@@ -108,7 +113,7 @@
       <li>Walking network from OpenStreetMap (2 December 2026), with every link given a status: <b>public</b>, <b>conditional</b> (ticketed railway foot-over-bridges, station premises, customer-only paths), <b>uncertain</b> (gated apartment complexes, tech parks and campuses, named streets tagged private, private gates, paths crossing railway tracks without a crossing) or <b>excluded</b> (motorways, private roads, driveways, long road bridges and flyovers without a footway, restricted land).</li>
       <li>Only <b>public</b> links are used. Unnamed service roads and lanes, tracks, informal paths, permissive paths and streets in open named layouts (for example Pai Layout) count as public unless they lie inside gated premises: they are left out only where access is known to be restricted. A few missing links between station entrances and the street were drawn in from satellite imagery. The station card says how many more km of road could be reached if conditional or uncertain links were open.</li>
       <li>ArcGIS Pro Network Analyst service areas from each station's entrances, 500 m and 1,000 m along the network. Every entrance starts from the nearest public link on the main connected network.</li>
-      <li><b>Road km</b> is centreline length by road type (OpenStreetMap: trunk and primary = arterial, secondary = sub-arterial, tertiary = collector; residential and unclassified = local; service roads). Each stretch is counted once per station, even where several entrances reach it. <b>Footpaths and paths</b> (footways, paths, steps, pedestrian streets) are listed separately; separately drawn sidewalks are listed on their own and never added to road km.</li>
+      <li><b>Road km</b> is centreline length by road type (OpenStreetMap: trunk and primary = arterial, secondary = sub-arterial, tertiary = collector; residential and unclassified = local; service roads). Each stretch is counted once per station, even where several entrances reach it. Footpath data is incomplete, so routes run along road centrelines: separately drawn sidewalks and their crossings are left out, while stairs, foot-over-bridges, skywalks and stand-alone paths are kept, joined to the nearest road, and used for routing only.</li>
     </ul>
 
     <h3>Cautions</h3>
@@ -136,7 +141,12 @@
 
 <div id="coords" class="coords">Move the pointer over the map</div>
 
+<<<<<<< Updated upstream
 <script src="lib/ol.js?v=3.1"></script>
 <script src="js/app.js?v=3.1"></script>
+=======
+<script src="lib/ol.js?v=3.2"></script>
+<script src="js/app.js?v=3.2"></script>
+>>>>>>> Stashed changes
 </body>
 </html>

@@ -112,12 +112,30 @@ DRAWN_WALKWAYS = [
     dict(id="d-JTPM_B",
          station="JTPM",
          from_node=12551629108,          # foot of the Entrance B stairs, Benniganahalli
+<<<<<<< Updated upstream
          to_way=473787611,               # Old Madras Road (tagged Outer Ring Road), south carriageway
          note="Benniganahalli Entrance B to the Old Madras Road footpath; OSM led only through ~115 m of "
               "footways east, cutting the entrance off from the streets south of the road "
               "(Esri World Imagery; confirmed by user, 7 Dec 2026)"),
 ]
 
+=======
+         to_node=3800594551,             # Old Madras Road at the Swamy Vivekananda Road junction (Tin Factory bus stop)
+         note="Benniganahalli Entrance B across the open forecourt (auto stand) to Old Madras Road at the Swamy "
+              "Vivekananda Road junction; Google Street View, Nov 2026; agreed with user, 7 Dec 2026"),
+]
+
+# OSM ways taken out of the network because they are drawn wrongly (checked against imagery / Street View)
+REMOVED_WAYS = [
+    dict(osm_id=1212109888, note="Benniganahalli Entrance B: short footway on a wrongly drawn path east of the entrance"),
+]
+
+# road-centreline method: a stair, bridge or path whose end touched only a separately drawn sidewalk is joined to the
+# nearest public road centreline within this distance (step 3); nodes listed here are not joined automatically
+AUTO_JOIN_MAX_M = 30
+NO_AUTO_JOIN_NODES = [12551629108, 12551629112]   # Benniganahalli Entrance B stairs and ramp: d-JTPM_B is used
+
+>>>>>>> Stashed changes
 # ---------------------------------------------------------------- entrances missing from the MetroWalk entrance list (step 1)
 # Added to entrances_all after the MetroWalk CSV is read; estimated positions are to be checked on site.
 EXTRA_ENTRANCES = [

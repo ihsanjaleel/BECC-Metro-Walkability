@@ -50,6 +50,10 @@ def classify_tags(t):
     # road centreline, so dropping them cuts those links off. Own class so street-km totals can leave them out.
     if hw == "footway" and t.get("footway") == "sidewalk":
         rc = "Sidewalk"
+    # road-centreline method (7 Dec 2026): separately drawn sidewalks and the crossings between them are left out;
+    # the road centreline stands in for the footpath. Step 3 joins any stair, bridge or path left hanging to the road.
+    if hw in ("footway", "path", "cycleway") and t.get("footway") in ("sidewalk", "crossing"):
+        return "Excluded", f"Separately drawn {t['footway']}: the road centreline is used instead", rc, set()
     foot, access, service = t.get("foot", ""), t.get("access", ""), t.get("service", "")
     flags = set()
     if foot == "no":
