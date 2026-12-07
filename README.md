@@ -52,11 +52,7 @@ The `analysis/` folder holds the method notes (`docs/METHOD.md`), the run guide 
    - Footpath data is incomplete, so routes follow road centrelines: separately drawn sidewalks are left out; stairs, foot-over-bridges and stand-alone paths are joined to the nearest road and used for routing only, not counted.
    - The extra km that conditional or uncertain links would add.
 
-<<<<<<< Updated upstream
-Run of 7 December 2026, all stations combined with each road counted once: 51.4 km of road within 6 minutes, 152.2 km within 12 minutes.
-=======
 Run of 7 December 2026, all stations combined with each road counted once: 51.6 km of road within 6 minutes, 152.5 km within 12 minutes.
->>>>>>> Stashed changes
 
 ## Updating the data
 

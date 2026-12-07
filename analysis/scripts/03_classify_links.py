@@ -34,9 +34,6 @@ nodes = {e["id"]: (e["lon"], e["lat"]) for e in ways_js if e["type"] == "node"}
 DRAWN = {}
 _way_by_id = {e["id"]: e for e in ways_js if e["type"] == "way"}
 for k, d in enumerate(getattr(C, "DRAWN_WALKWAYS", [])):
-<<<<<<< Updated upstream
-    tw, a = _way_by_id.get(d["to_way"]), nodes.get(d["from_node"])
-=======
     a = nodes.get(d["from_node"])
     if d.get("to_node"):                               # walkway to an existing OSM node
         if a is None or d["to_node"] not in nodes:
@@ -49,7 +46,6 @@ for k, d in enumerate(getattr(C, "DRAWN_WALKWAYS", [])):
         print(f"Drawn walkway {d['id']}: {round((((a[0] - b[0]) * 111320 * 0.9744) ** 2 + ((a[1] - b[1]) * 110574) ** 2) ** 0.5, 1)} m to node {d['to_node']}")
         continue
     tw = _way_by_id.get(d["to_way"])
->>>>>>> Stashed changes
     if tw is None or a is None:
         print(f"Drawn walkway {d['id']}: OSM way {d['to_way']} or node {d['from_node']} not in the download - skipped")
         continue
@@ -79,10 +75,7 @@ for k, d in enumerate(getattr(C, "DRAWN_WALKWAYS", [])):
                     "tags": {"highway": "footway", "becc_drawn": "yes"}})
     DRAWN[d["id"]] = d
     print(f"Drawn walkway {d['id']}: {round(best[0] ** 0.5, 1)} m to way {d['to_way']}")
-<<<<<<< Updated upstream
-=======
 REMOVED = {d["osm_id"]: d["note"] for d in getattr(C, "REMOVED_WAYS", [])}
->>>>>>> Stashed changes
 point_tags = {e["id"]: e.get("tags", {}) for e in areas_js if e["type"] == "node"}
 
 # ---------------------------------------------------------------- 1. tag rules and splitting at junctions
@@ -324,13 +317,10 @@ with arcpy.da.UpdateCursor(L, ["OID@", "osm_id", "road_class", "status", "reason
         share = {h: v / ln for h, v in inside.get(oid, {}).items()} if ln > 0 else {}
         if osm in DRAWN:
             st, why = "Public", "Drawn walkway (BECC_TOD): " + DRAWN[osm]["note"]
-<<<<<<< Updated upstream
-=======
         elif osm in AUTO:
             st, why = "Public", AUTO[osm]
         elif why and why.startswith(("Removed (BECC_TOD)", "Separately drawn")):
             pass
->>>>>>> Stashed changes
         elif st != "Excluded":
             if "named_flyover" in fl and ("road_bridge" in fl or "road_underpass" in fl):
                 st, why = "Excluded", "Named flyover / elevated road / vehicle underpass"

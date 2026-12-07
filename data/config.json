@@ -72,12 +72,7 @@
   "6-12 min": "#2ACAD9"
  },
  "combined": {
-<<<<<<< Updated upstream
-  "roads_6min_km": 51.4,
-  "roads_12min_km": 152.2
-=======
   "roads_6min_km": 51.6,
   "roads_12min_km": 152.5
->>>>>>> Stashed changes
  }
 }

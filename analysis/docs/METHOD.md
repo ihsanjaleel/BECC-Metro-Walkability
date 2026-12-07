@@ -34,11 +34,7 @@ The rules are in `scripts\osm_rules.py` and `scripts\03_classify_links.py`. Your
 
 Where OpenStreetMap is missing a connection, or has drawn one wrongly, a walkway is drawn into the network in `scripts\config.py` (`DRAWN_WALKWAYS`). Step 3 adds each one as a public footway from an existing OSM node to the nearest point of an OSM way, and records the reason. Each was checked against satellite imagery (Esri World Imagery, Google Maps) before it was added.
 
-<<<<<<< Updated upstream
-- Benniganahalli, Entrance B (7 Dec 2026): a 35 m walkway from the foot of the Entrance B stairs to Old Madras Road. In OSM the entrance led only through about 115 m of footways to the east, so the nearest junction on Old Madras Road was about 710 m away on foot and no street south of the road fell within 6 minutes. With the walkway it is about 60 m.
-=======
 - Benniganahalli, Entrance B (7 Dec 2026): a 41 m walkway from the foot of the Entrance B stairs across the open forecourt (auto stand) to Old Madras Road at the Swamy Vivekananda Road junction, drawn from Google Street View (Nov 2026). The OSM path running east from the entrance (way 1212109888 and the sidewalks it joined) was wrong and is removed (`REMOVED_WAYS`). Before the fix, the nearest junction on Old Madras Road was about 710 m away on foot.
->>>>>>> Stashed changes
 
 Entrances missing from the MetroWalk entrance list are added in `scripts\config.py` (`EXTRA_ENTRANCES`) and are marked unverified:
 
@@ -79,25 +75,6 @@ Entrances missing from the MetroWalk entrance list are added in `scripts\config.
 
 ## 6. Results (7 December 2026)
 
-<<<<<<< Updated upstream
-Public network, centreline km, after the 7 December changes (Benniganahalli Entrance B walkway, Singayyanapalya Entrance B added, unconfirmed links counted as public). All stations combined, each road counted once: **51.4 km of road within 6 minutes and 152.2 km within 12 minutes** (3 December run: 38.0 and 138.9 km).
-
-| Station | Roads, 6 min | Roads, 12 min | Footpaths and paths, 12 min | Extra road km if FOBs / station premises open | Extra if unverified links also open |
-|---|---|---|---|---|---|
-| Benniganahalli | 8.7 | 36.1 | 1.6 | 0.0 | 0.3 |
-| Garudacharpalya | 3.9 | 20.0 | 0.2 | 0.0 | 1.3 |
-| Hoodi | 3.1 | 12.8 | 0.9 | 0.0 | 0.8 |
-| Hopefarm Channasandra | 2.6 | 10.4 | 0.3 | 0.0 | 0.8 |
-| Kadugodi Tree Park | 4.1 | 13.6 | 0.4 | 0.0 | 2.1 |
-| Krishnarajapura | 6.3 | 31.0 | 0.7 | 0.0 | 0.1 |
-| Kundalahalli | 1.8 | 7.2 | 1.2 | 0.0 | 0.8 |
-| Nallurahalli | 4.5 | 9.6 | 0.9 | 0.2 | 0.7 |
-| Pattandur Agrahara | 1.8 | 5.6 | 0.2 | 0.6 | 1.1 |
-| Seetharampalya | 2.9 | 13.7 | 1.4 | 0.0 | 0.8 |
-| Singayyanapalya | 6.8 | 27.0 | 0.2 | 0.0 | 3.2 |
-| Sri Sathya Sai Hospital | 2.6 | 7.9 | 0.6 | 0.2 | 0.8 |
-| Whitefield (Kadugodi) | 3.1 | 7.8 | 1.1 | 10.5 | 11.4 |
-=======
 Public network, road-centreline method, after the 7 December changes (sidewalks dropped and stairs/bridges/paths joined to roads; Benniganahalli Entrance B walkway to the Swamy Vivekananda Road junction; Singayyanapalya Entrance B added; unconfirmed links counted as public). All stations combined, each road counted once: **51.6 km of road within 6 minutes and 152.5 km within 12 minutes** (3 December run: 38.0 and 138.9 km).
 
 | Station | Roads, 6 min | Roads, 12 min | Extra road km if FOBs / station premises open | Extra if unverified links also open |
@@ -115,6 +92,5 @@ Public network, road-centreline method, after the 7 December changes (sidewalks 
 | Singayyanapalya | 6.8 | 27.0 | 0.0 | 3.2 |
 | Sri Sathya Sai Hospital | 2.6 | 7.8 | 0.2 | 0.8 |
 | Whitefield (Kadugodi) | 3.1 | 7.8 | 10.5 | 11.4 |
->>>>>>> Stashed changes
 
 Station figures by road type are in `outputs\qa\07_station_stats.csv` and the viewer's `data/stations.csv`.
