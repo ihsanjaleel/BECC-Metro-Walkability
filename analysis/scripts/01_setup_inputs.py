@@ -53,6 +53,22 @@ for csv_path, out in [(C.STATIONS_CSV, "stations_all"), (C.ENTRANCES_CSV, "entra
     arcpy.management.Delete(tmp)
     print(out, arcpy.management.GetCount(C.fc(out))[0])
 
+# entrances missing from the MetroWalk list (config.EXTRA_ENTRANCES): estimated positions, to verify on site
+extra = getattr(C, "EXTRA_ENTRANCES", [])
+if extra:
+    flds = ["station_id", "station_name", "entrance_id", "entrance_name", "latitude", "longitude", "origin_type", "source"]
+    have = {f.name for f in arcpy.ListFields(C.fc("entrances_all"))}
+    for f in flds:
+        if f not in have:
+            arcpy.management.AddField(C.fc("entrances_all"), f, "DOUBLE" if f in ("latitude", "longitude") else "TEXT",
+                                      field_length=None if f in ("latitude", "longitude") else 255)
+    lens = {f.name: f.length for f in arcpy.ListFields(C.fc("entrances_all")) if f.type == "String"}
+    with arcpy.da.InsertCursor(C.fc("entrances_all"), flds + ["SHAPE@"]) as ins:
+        for e in extra:
+            pt = arcpy.PointGeometry(arcpy.Point(e["longitude"], e["latitude"]), WGS).projectAs(UTM)
+            ins.insertRow([str(e[f])[:lens[f]] if f in lens else e[f] for f in flds] + [pt])
+    print("Entrances added from config.EXTRA_ENTRANCES:", [e["entrance_id"] for e in extra])
+
 from_geojson(C.METRO_LINES_GEOJSON, C.fc("metro_lines"), "POLYLINE")
 
 # ---- which stations are in scope

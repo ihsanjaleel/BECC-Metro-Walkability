@@ -48,16 +48,6 @@ Q_AREAS = f"""[out:json][timeout:600];
 );
 out geom;"""
 
-# water bodies and channels: removed from the zones (step 7) and used as block edges (step 7b)
-Q_WATER = f"""[out:json][timeout:300];
-(
-  way["natural"~"^(water|wetland)$"]({B});       relation["natural"~"^(water|wetland)$"]({B});
-  way["landuse"~"^(reservoir|basin)$"]({B});     relation["landuse"~"^(reservoir|basin)$"]({B});
-  way["waterway"~"^(riverbank|river|stream|canal|drain)$"]({B});
-);
-out geom;"""
-
-
 def fetch(query, out_name):
     path = os.path.join(C.RAW, out_name)
     if os.path.exists(path) and os.path.getsize(path) > 1000:
@@ -86,12 +76,10 @@ def fetch(query, out_name):
 
 ways = fetch(Q_WAYS, "osm_ways.json")
 areas = fetch(Q_AREAS, "osm_areas.json")
-water = fetch(Q_WATER, "osm_water.json")
 meta = dict(bbox=bbox, downloaded=time.strftime("%Y-%m-%d %H:%M"),
             osm_timestamp=ways.get("osm3s", {}).get("timestamp_osm_base", ""),
             source="OpenStreetMap contributors (ODbL), via Overpass API")
 json.dump(meta, open(os.path.join(C.RAW, "osm_meta.json"), "w"), indent=1)
 n_hw = sum(1 for e in ways["elements"] if e["type"] == "way" and "highway" in e.get("tags", {}))
 print(f"Highway ways: {n_hw}; OSM data as of {meta['osm_timestamp']}")
-print(f"Water features: {sum(1 for e in water['elements'] if e['type'] != 'node')}")
-print("NEXT: run 03_classify_links.py (or, if only the water file was new, go straight to 06_service_areas.py)")
+print("NEXT: run 03_classify_links.py")

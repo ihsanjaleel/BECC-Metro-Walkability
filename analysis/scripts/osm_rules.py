@@ -19,11 +19,16 @@ PATHS = {"pedestrian": "Pedestrian street", "footway": "Footway", "path": "Path"
          "cycleway": "Cycleway", "corridor": "Indoor corridor", "bridleway": "Path"}
 DROP_HIGHWAY = {"proposed", "construction", "abandoned", "disused", "platform", "raceway", "bus_guideway",
                 "services", "rest_area", "elevator", "escape", "busway", "emergency_bay", "razed"}
-CONDITIONAL_ACCESS = {"permissive", "destination", "customers", "delivery", "permit", "private;customers"}
+# access=permissive is public in practice (the owner allows passage), so it is no longer conditional (7 Dec 2026)
+CONDITIONAL_ACCESS = {"destination", "customers", "delivery", "permit", "private;customers"}
 NO_ACCESS = {"private", "no"}
 NAMED_STREET_CHECK = {"primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link",
                       "unclassified", "residential", "living_street"}
 FOOT_OK = {"yes", "designated", "permissive", "official"}
+
+import re
+OPEN_NEIGHBOURHOOD = re.compile(r"\b(layout|nagar|nagara|colony|stage|block|extension|halli|palya|pura|puram|village|sector|town)\b", re.I)
+GATED_INSTITUTION = re.compile(r"\b(drdo|isro|hal|bel|army|air force|navy|defence|crpf|bsf|police|railway|quarters)\b", re.I)
 
 
 def road_class(highway):
@@ -85,14 +90,9 @@ def classify_tags(t):
         return "Conditional", f"opening hours {t['opening_hours']}", rc, flags
     if hw == "corridor" or t.get("indoor") == "yes":
         return "Conditional", "inside a building or station (opening hours / paid area to verify)", rc, flags
-    if hw == "track":
-        return "Uncertain", "track (surface and public access unknown)", rc, flags
-    if hw == "road":
-        return "Uncertain", "highway=road (unclassified in OSM)", rc, flags
-    if hw == "service" and not name and service not in ("alley",):
-        return "Uncertain", "unnamed service road (driveway, campus or parking road?)", rc, flags
-    if t.get("informal") == "yes":
-        return "Uncertain", "informal path", rc, flags
+    # tracks, highway=road, unnamed service roads and informal paths with no access restriction are public
+    # (7 Dec 2026): they are left out only for being unconfirmed. Those inside gated premises are still caught by
+    # the land-area rule in step 3; driveways and parking aisles are excluded above.
     return "Public", "", rc, flags
 
 
@@ -154,7 +154,11 @@ def area_kind(t):
     if lu in ("industrial", "commercial", "retail") and named:
         return "gated", f"Named {lu} premises (tech park, factory, mall?)"
     if lu == "residential" and named:
-        return "gated", "Named residential complex or layout"
+        # a named layout, nagar, colony or stage is an open neighbourhood (e.g. Pai Layout), not a gated complex
+        nm = t.get("name", "")
+        if OPEN_NEIGHBOURHOOD.search(nm) and not GATED_INSTITUTION.search(nm):
+            return None
+        return "gated", "Named residential complex"
     return None
 
 

@@ -18,13 +18,14 @@ Send me the console output and the `outputs\qa` CSVs after each checkpoint (mark
 |---|---|---|---|
 | 1 | `01_setup_inputs.py` | `BECC_TOD.gdb`, BECC boundary (50 wards), stations and entrances in scope, study area | **CHECK** `qa\01_station_scope.csv`: expected 13 Purple Line stations inside BECC; no outside station in scope |
 | — | *Entrance verification (manual)* | In ArcGIS Pro, open `entrances_scope` over imagery. For each entrance: move the point to the street-side door or stair foot, set `verified` = Y (or N to drop it), `access_type` (street stairs / lift / skywalk / FOB), `verify_note`. Add missing entrances as new points with `station_id` filled. Re-running step 1 keeps these edits. | |
-| 2 | `02_fetch_osm.py` | `data\raw\osm_*.json` (full OSM tags; `osm_water.json` for lakes and channels) | Download finishes; note the OSM date it prints |
+| 2 | `02_fetch_osm.py` | `data\raw\osm_*.json` (full OSM tags) | Download finishes; note the OSM date it prints |
 | 3 | `03_classify_links.py` | `walk_links` with status and reason; `land_areas`, `railway_lines`, `osm_points` | **CHECK** `qa\03_link_status_summary.csv`; symbolise `walk_links` by `status` and look around each station |
 | 4 | `04_build_networks.py` | `networks\net_public.gdb`, `net_conditional.gdb`, `net_all.gdb`, each with `Net\Walk_ND` | Travel mode found; no one-way restriction warning; hierarchy False |
 | 5 | `05_validate_network.py` | `qa_components`, `qa_gaps`, `qa_rail_crossings`, `qa_entrances`; `qa\05_*.csv` | **CHECK** see below |
-| 6 | `06_service_areas.py` | `iso_polygons` (6 and 12 min), `iso_lines` | **CHECK** `qa\06_solve_log.csv`: every entrance located; isochrones over imagery |
+| 6 | `06_service_areas.py` | `iso_lines` (reached roads, 6 and 12 min) | **CHECK** `qa\06_solve_log.csv`: every entrance located; reached roads over imagery |
 | 7 | `07_road_access.py` | `reached_roads`, `station_stats`, `qa\07_station_stats.csv` | **CHECK** road and footpath km per station |
-| 8 | `08_export_web.py` | `outputs\web\*.geojson`, `manifest.json` | Only after the zones are approved |
+| 8 | `08_export_web.py` | `outputs\web\*.geojson`, `manifest.json` | Then rebuild the viewer data |
+| — | `cleanup_gis.py` (optional) | Deletes old zone layers from the geodatabase; sets up a clean map | Run once, with the project open |
 
 ## Step 5: what to check
 

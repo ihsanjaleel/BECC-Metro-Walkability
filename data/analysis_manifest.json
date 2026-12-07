@@ -1,5 +1,5 @@
 {
- "exported": "2026-12-03 14:23",
+ "exported": "2026-12-07 18:59",
  "policy": "Bengaluru TOD Policy, DULT (GO No. UDD 127 PRJ 2022, 17-11-2022)",
  "walk_speed_kmh": 5.0,
  "core_minutes": 6,
@@ -10,8 +10,8 @@
  ],
  "network_scenario": "public",
  "combined": {
-  "roads_6min_km": 38.0,
-  "roads_12min_km": 138.9
+  "roads_6min_km": 51.4,
+  "roads_12min_km": 152.2
  },
  "status_note": "Roads within a 6- and 12-minute walk (TOD Policy walking times) on the public network; roads as a proxy for footpaths.",
  "sources": {

@@ -49,12 +49,6 @@ SLOW_WALK_KMH = 4.0
 RUN_CORRIDOR_CHECK = False      # Annexure p. i: Distance from Corridor buffers, 500 m and 1000 m, for comparison only
 
 # ---------------------------------------------------------------- analysis settings (assumptions, see docs\METHOD.md)
-POLYGON_TRIM_M = 25             # service-area polygon trim around reachable street lines (was 50 in the first run)
-RAIL_CORRIDOR_HALF_M = 6        # half-width of land removed along each railway track (rail, narrow gauge)
-BLOCK_FRONTAGE_SHARE = 0.5      # block-based zones: share of a block's street frontage that must be reached
-BLOCK_SNAP_M = 15               # a block edge counts as street frontage if it lies within this of a street line
-BLOCK_FILL_HOLES_HA = 1.0       # block-based zones: enclosed gaps smaller than this are filled
-BLOCK_STRIP_M = 25              # block-based zones: from blocks below the share, only this strip along reached streets
 SEARCH_TOLERANCE_M = 40         # an entrance further than this from a usable link is reported, not snapped
 INCLUDE_OUTSIDE_STATION_M = 1000  # stations outside BECC with an entrance within this of the boundary are included
 STUDY_BUFFER_M = 2000           # street network kept around each entrance (12-min limit + room for detours)
@@ -109,3 +103,27 @@ def network_path(scenario):
     if not nds:
         raise SystemExit(f"No network dataset in {fd}. Run 04_build_networks.py first.")
     return os.path.join(fd, nds[0])
+
+# ---------------------------------------------------------------- walkways drawn into the network (step 3)
+# Connections that OpenStreetMap is missing or has drawn wrongly, checked against satellite imagery.
+# Each walkway runs from an existing OSM node to the nearest point of an OSM way; step 3 adds a node there,
+# draws the walkway as a public footway and leaves it out of the land-area rules.
+DRAWN_WALKWAYS = [
+    dict(id="d-JTPM_B",
+         station="JTPM",
+         from_node=12551629108,          # foot of the Entrance B stairs, Benniganahalli
+         to_way=473787611,               # Old Madras Road (tagged Outer Ring Road), south carriageway
+         note="Benniganahalli Entrance B to the Old Madras Road footpath; OSM led only through ~115 m of "
+              "footways east, cutting the entrance off from the streets south of the road "
+              "(Esri World Imagery; confirmed by user, 7 Dec 2026)"),
+]
+
+# ---------------------------------------------------------------- entrances missing from the MetroWalk entrance list (step 1)
+# Added to entrances_all after the MetroWalk CSV is read; estimated positions are to be checked on site.
+EXTRA_ENTRANCES = [
+    dict(station_id="MDVP", station_name="Singayyanapalya", entrance_id="MDVP_B",
+         entrance_name="Singayyanapalya - Entrance B (estimated)", latitude=12.9965063, longitude=77.6924685,
+         origin_type="entrance",
+         source="Estimated by BECC_TOD from imagery, 7 Dec 2026: BMRCL lists Entry B towards Maheshwari Nagar "
+                "(south of Whitefield Road); placed on the south footpath opposite Entrance A. Unverified."),
+]

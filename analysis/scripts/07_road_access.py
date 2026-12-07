@@ -28,7 +28,7 @@ TMP = arcpy.env.scratchGDB
 B = C.BASE_SCENARIO
 M6, M12 = C.CORE_MIN, C.STANDARD_MIN
 ROADS = ("arterial", "sub_arterial", "collector", "local", "service")
-ROAD_CLASSES = ("Arterial", "Sub-arterial", "Collector", "Local", "Service road", "Track")
+ROAD_CLASSES = ("Arterial", "Sub-arterial", "Collector", "Local", "Service road")   # tracks: paths, not road km
 
 # ---------------------------------------------------------------- 1. reached roads, one line per station / band / road
 lyr = arcpy.management.MakeFeatureLayer(C.fc("iso_lines"), "iso_pub", f"scenario = '{B}'")
@@ -44,7 +44,7 @@ print("reached_roads:", arcpy.management.GetCount(rr)[0], "lines")
 
 # ---------------------------------------------------------------- 3. km by road type, per scenario, station and time
 GROUP = {"Arterial": "arterial", "Sub-arterial": "sub_arterial", "Collector": "collector", "Local": "local",
-         "Service road": "service", "Track": "service", "Pedestrian street": "footpath", "Footway": "footpath",
+         "Service road": "service", "Track": "footpath", "Pedestrian street": "footpath", "Footway": "footpath",
          "Path": "footpath", "Steps": "footpath", "Cycleway": "footpath", "Indoor corridor": "footpath",
          "Sidewalk": "sidewalk"}
 MAIN = ("arterial", "sub_arterial", "collector")

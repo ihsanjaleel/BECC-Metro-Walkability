@@ -75,9 +75,9 @@ for _, r in sta.iterrows():
     gc, gu = r.get("gain_conditional_roads_km") or 0, r.get("gain_unverified_roads_km") or 0
     if gc >= 0.5:
         notes.append(f"+{gc:.1f} km of road within 12 minutes if railway foot-over-bridges (platform ticket), station premises "
-                     "or permissive paths were open to all.")
+                     "or customer-only paths were open to all.")
     if gu >= 0.5:
-        notes.append(f"+{gu:.1f} km in all if, in addition, links not yet verified (gated premises, unnamed service roads, tracks) are public.")
+        notes.append(f"+{gu:.1f} km in all if, in addition, links not yet verified (gated complexes and campuses, named streets tagged private, private gates) are public.")
     out.append(dict(station_id=r.station_id, station_name=r.station_name, short_name=r.short_name, line=r.line,
                     latitude=round(r.latitude, 6), longitude=round(r.longitude, 6), ward=r.ward or "", assembly=r.assembly or "",
                     **{k: r[k] for k in keep}, notes=" | ".join(notes)))

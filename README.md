@@ -41,8 +41,10 @@ The `analysis/` folder holds the method notes (`docs/METHOD.md`), the run guide 
 
 1. **Classify the walking network.** Download the OpenStreetMap network (Overpass API) and give every link a status:
    - **public**;
-   - **conditional**: ticketed foot-over-bridges, station premises, permissive paths;
-   - **uncertain**: gated premises, unnamed service roads;
+   - **conditional**: ticketed foot-over-bridges, station premises, customer-only paths;
+   - **uncertain**: gated apartment complexes, tech parks and campuses, named streets tagged private, private gates;
+
+   Unnamed service roads and lanes, tracks, informal and permissive paths, and the streets of open named layouts (for example Pai Layout) count as public. A link is left out only where access is known to be restricted, not because it is unconfirmed. Missing links between station entrances and the street are drawn in from satellite imagery (Benniganahalli Entrance B), and entrances missing from the GTFS list are added at an estimated position (Singayyanapalya Entrance B); both are to be checked on site.
    - **excluded**.
 2. **Build three networks:** public; public with conditional; and all.
 3. **Find the reach.** Solve 500 m and 1,000 m service areas from each station's entrances. The reported km use the **public** network only.
@@ -51,7 +53,7 @@ The `analysis/` folder holds the method notes (`docs/METHOD.md`), the run guide 
    - **Footpaths and paths** listed separately.
    - The extra km that conditional or uncertain links would add.
 
-Run of 3 December 2026, all stations combined with each road counted once: 38.0 km of road within 6 minutes, 138.9 km within 12 minutes.
+Run of 7 December 2026, all stations combined with each road counted once: 51.4 km of road within 6 minutes, 152.2 km within 12 minutes.
 
 ## Updating the data
 

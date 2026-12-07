@@ -1,15 +1,15 @@
-"""STEP 6 - 6-minute and 12-minute walking isochrones for every station, from its verified entrances.
+"""STEP 6 - roads and paths within a 6- and 12-minute walk of every station, from its entrances.
 
 Walking time is converted to network distance with the policy speed (config.WALK_SPEED_KMH = 5 km/h):
 6 min = 500 m, 12 min = 1000 m. The network cost is length, so this is exact, not an approximation.
 Each station is solved on its own, from all its entrances together (an entrance marked verified = 'N' is skipped),
-so neighbouring stations' isochrones may overlap; zones are combined in step 7.
+so neighbouring stations' reached roads may overlap; step 7 counts each road once per station.
 
-Run in: Python Command Prompt:  propy C:\\BECC_TOD\\scripts\\06_service_areas.py
+Run in: ArcGIS Pro Python window:  exec(open(r"C:\\BECC_TOD\\scripts\\06_service_areas.py", encoding="utf-8").read())
 Needs: Network Analyst. Run 05 first and resolve its problems.
 Outputs (BECC_TOD.gdb):
-    iso_polygons   one polygon per station x scenario x break (disks: 0-6 min and 0-12 min)
-    iso_lines      reachable street lines, with the band (6 or 12 min) they fall in
+    iso_lines      reachable street lines, with the band (6 or 12 min), road type, name and OSM id
+    outputs\\qa\\06_reach.csv, 06_entrance_snaps.csv
     corridor_buffers (only if RUN_CORRIDOR_CHECK)
     outputs\\qa\\06_solve_log.csv
 """
@@ -28,10 +28,8 @@ SR = arcpy.SpatialReference(C.UTM_WKID)
 TMP = arcpy.env.scratchGDB
 ENT = C.fc("entrances_scope")
 
-POLY, LINES = C.fc("iso_polygons"), C.fc("iso_lines")
-for path, geom, extra in [(POLY, "POLYGON", [("area_km2", "DOUBLE", None), ("entrances_used", "SHORT", None),
-                                             ("entrances_unverified", "SHORT", None)]),
-                          (LINES, "POLYLINE", [("length_m", "DOUBLE", None), ("road_class", "TEXT", 30),
+LINES = C.fc("iso_lines")
+for path, geom, extra in [(LINES, "POLYLINE", [("length_m", "DOUBLE", None), ("road_class", "TEXT", 30),
                                                ("name", "TEXT", 120), ("osm_id", "TEXT", 15)])]:
     if arcpy.Exists(path):
         arcpy.management.Delete(path)
@@ -116,12 +114,8 @@ for scen, speed in runs:
         sa.distanceUnits = arcpy.nax.DistanceUnits.Meters
         sa.defaultImpedanceCutoffs = [c for _, c in breaks]
         sa.travelDirection = arcpy.nax.TravelDirection.ToFacility          # walking TO the station
-        sa.outputType = arcpy.nax.ServiceAreaOutputType.PolygonsAndLines
-        sa.geometryAtCutoff = arcpy.nax.ServiceAreaPolygonCutoffGeometry.Disks
+        sa.outputType = arcpy.nax.ServiceAreaOutputType.Lines
         sa.geometryAtOverlap = arcpy.nax.ServiceAreaOverlapGeometry.Dissolve   # one shape per station, all entrances
-        sa.polygonDetail = arcpy.nax.ServiceAreaPolygonDetail.High
-        sa.polygonBufferDistance = C.POLYGON_TRIM_M
-        sa.polygonBufferDistanceUnits = arcpy.nax.DistanceUnits.Meters
         sa.searchTolerance = C.SEARCH_TOLERANCE_M
         sa.searchToleranceUnits = arcpy.nax.DistanceUnits.Meters
         # start every scenario from the same place: the nearest PUBLIC link on the main network (main_piece set in
@@ -149,14 +143,8 @@ for scen, speed in runs:
             snaps.append(dict(scenario=label, station_id=sid, entrance_id=row[0], located="yes" if row[1] == 0 else "no",
                               snapped_osm_id=e[1], snapped_status=e[2],
                               snap_dist_m=round(row[3], 1) if dfield and row[3] is not None else ""))
-        tp, tl = os.path.join(TMP, "sa_poly"), os.path.join(TMP, "sa_line")
-        res.export(arcpy.nax.ServiceAreaOutputDataType.Polygons, tp)
+        tl = os.path.join(TMP, "sa_line")
         res.export(arcpy.nax.ServiceAreaOutputDataType.Lines, tl)
-        with arcpy.da.InsertCursor(POLY, ["station_id", "station_name", "scenario", "speed_kmh", "minutes", "cutoff_m",
-                                          "area_km2", "entrances_used", "entrances_unverified", "SHAPE@"]) as ins:
-            for tb, g in arcpy.da.SearchCursor(tp, ["ToBreak", "SHAPE@"]):
-                m = [mm for mm, c in breaks if abs(c - tb) < 0.5][0]
-                ins.insertRow([sid, sname, label, speed, m, tb, round(g.area / 1e6, 4), len(located), n_unv, g])
         # cumulative distance field of the impedance (Length); other ToCumul_ fields can be empty
         cums = [f.name for f in arcpy.ListFields(tl) if f.name.startswith("ToCumul_")]
         # pick a distance field and read its unit from the name (e.g. ToCumul_Kilometers -> x1000)
@@ -200,8 +188,6 @@ for scen, speed in runs:
             for k, v in iv[mm].items():
                 both[k] += v
         km12 = union_km(both, edges)
-        areas = {mm: a for mm, a in arcpy.da.SearchCursor(POLY, ["minutes", "area_km2"],
-                                                           f"station_id = '{sid}' AND scenario = '{label}'")}
         reach[(label, sid)] = (km6, km12)
         print(f"  {sid:6} {sname:28} entrances {len(located)}/{n_fac}  roads 6-min {km6['roads']:5.1f} km, "
               f"12-min {km12['roads']:5.1f} km | footpaths and paths 6-min {km6['footpath']:4.1f} km, 12-min {km12['footpath']:4.1f} km")
@@ -250,4 +236,4 @@ with open(path, "w", newline="", encoding="utf-8") as f:
     w.writeheader()
     w.writerows(snaps)
 print("Saved", path)
-print("NEXT: inspect iso_polygons over imagery (docs\\RUN_STEPS.md, step 6), then run 07_tod_zones.py")
+print("NEXT: run 07_road_access.py")

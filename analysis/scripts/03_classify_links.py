@@ -29,6 +29,41 @@ ways_js = json.load(open(os.path.join(C.RAW, "osm_ways.json"), encoding="utf-8")
 areas_js = json.load(open(os.path.join(C.RAW, "osm_areas.json"), encoding="utf-8"))["elements"]
 
 nodes = {e["id"]: (e["lon"], e["lat"]) for e in ways_js if e["type"] == "node"}
+
+# walkways drawn into the network (config.DRAWN_WALKWAYS): a new node on the target way, then a footway to it
+DRAWN = {}
+_way_by_id = {e["id"]: e for e in ways_js if e["type"] == "way"}
+for k, d in enumerate(getattr(C, "DRAWN_WALKWAYS", [])):
+    tw, a = _way_by_id.get(d["to_way"]), nodes.get(d["from_node"])
+    if tw is None or a is None:
+        print(f"Drawn walkway {d['id']}: OSM way {d['to_way']} or node {d['from_node']} not in the download - skipped")
+        continue
+    kx = 111320 * 0.9744                               # metres per degree of longitude at 13 N
+    best = None
+    for i in range(len(tw["nodes"]) - 1):
+        p, q = nodes.get(tw["nodes"][i]), nodes.get(tw["nodes"][i + 1])
+        if p is None or q is None:
+            continue
+        dx, dy = (q[0] - p[0]) * kx, (q[1] - p[1]) * 110574
+        L2 = dx * dx + dy * dy or 1e-9
+        t = max(0.0, min(1.0, ((a[0] - p[0]) * kx * dx + (a[1] - p[1]) * 110574 * dy) / L2))
+        fx, fy = p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])
+        dist = ((a[0] - fx) * kx) ** 2 + ((a[1] - fy) * 110574) ** 2
+        if best is None or dist < best[0]:
+            best = (dist, i, t, (fx, fy))
+    _, i, t, foot = best
+    if t <= 0.001:
+        end = tw["nodes"][i]
+    elif t >= 0.999:
+        end = tw["nodes"][i + 1]
+    else:
+        end = -(k + 1)                                  # new node, negative id
+        nodes[end] = foot
+        tw["nodes"].insert(i + 1, end)
+    ways_js.append({"type": "way", "id": d["id"], "nodes": [d["from_node"], end],
+                    "tags": {"highway": "footway", "becc_drawn": "yes"}})
+    DRAWN[d["id"]] = d
+    print(f"Drawn walkway {d['id']}: {round(best[0] ** 0.5, 1)} m to way {d['to_way']}")
 point_tags = {e["id"]: e.get("tags", {}) for e in areas_js if e["type"] == "node"}
 
 # ---------------------------------------------------------------- 1. tag rules and splitting at junctions
@@ -194,7 +229,9 @@ with arcpy.da.UpdateCursor(L, ["OID@", "osm_id", "road_class", "status", "reason
         wl, ln = way_len[osm], seg_len[oid]
         fl = flags.split(",") if flags else []
         share = {h: v / ln for h, v in inside.get(oid, {}).items()} if ln > 0 else {}
-        if st != "Excluded":
+        if osm in DRAWN:
+            st, why = "Public", "Drawn walkway (BECC_TOD): " + DRAWN[osm]["note"]
+        elif st != "Excluded":
             if "named_flyover" in fl and ("road_bridge" in fl or "road_underpass" in fl):
                 st, why = "Excluded", "Named flyover / elevated road / vehicle underpass"
             elif "road_bridge" in fl or "road_underpass" in fl:
