@@ -48,7 +48,7 @@
         [['lines', L.lines], ['boundary', L.boundary], ['wards', L.wards], ['entrances', L.entr], ['roads', L.roads],
          ['circles', L.circles]].forEach(function (p) { if (d[p[0]]) addGeoJSON(p[1], d[p[0]]); });
         if (d.stations) setStations(d.stations); else setStatus('No station file found.', true);
-        buildLegends();
+        buildLegends(); buildRank();
         if (location.protocol === 'file:') setStatus('Opened from a folder: using the copy of the data built into the viewer. On GitHub Pages it reads the files in <code>data</code> directly.', false);
         if (!openFromHash()) fitAll();
         if (window.innerWidth <= 760 && !selected) togglePanel(true);
@@ -97,7 +97,7 @@
       var o = document.createElement('option'); o.value = p.id; o.textContent = p.label; $('planSel').appendChild(o);
     });
     L.landuse = new ol.layer.Vector({ visible: false, opacity: 0.6, source: new ol.source.Vector(), style: landuseStyle });
-    L.wards = new ol.layer.Vector({ source: new ol.source.Vector(), style: wardStyle, declutter: true });
+    L.wards = new ol.layer.Vector({ visible: false, source: new ol.source.Vector(), style: wardStyle, declutter: true });
     L.roads = new ol.layer.Vector({ source: new ol.source.Vector(), style: roadStyle });
     L.circles = new ol.layer.Vector({ visible: false, source: new ol.source.Vector(), style: circleStyle });
     L.boundary = new ol.layer.Vector({ source: new ol.source.Vector(), style: boundaryStyle });
@@ -196,13 +196,13 @@
     return luSt[v];
   }
   function featTip(f, l) {
-    if (l === L.entr) return (f.get('entrance_name') || f.get('entrance_id')) + (f.get('verified') === 'Y' ? '' : ' (not yet verified)');
+    if (l === L.entr) return f.get('entrance_name') || f.get('entrance_id');
     if (l === L.roads) { var s = stById[f.get('station_id')];
       return (f.get('name') ? f.get('name') + ', ' : '') + String(f.get('road_class') || '').toLowerCase() + ', ' + band(f) +
         ' from ' + (s ? s.short : f.get('station_id')) + ' (' + Math.round(+f.get('length_m') || 0) + ' m)'; }
     if (l === L.circles) return f.get('radius_m') + ' m straight-line circle (comparison only)';
     if (l === L.landuse) return f.get(CFG.landuse.field) + ' (2017)';
-    if (l === L.wards) return 'Ward ' + f.get('ward_id') + ': ' + f.get('ward_name') + (f.get('population') ? ', population ' + f0(f.get('population')) : '');
+    if (l === L.wards) return 'Ward ' + f.get('ward_id') + ': ' + f.get('ward_name');
     return null;
   }
 
@@ -219,6 +219,35 @@
     var dl = $('stationList'); dl.innerHTML = '';
     STATIONS.slice().sort(function (a, b) { return a.short.localeCompare(b.short); })
       .forEach(function (s) { var o = document.createElement('option'); o.value = s.short; dl.appendChild(o); });
+  }
+
+  // ------------------------------------------------------------ station ranking
+  var rankKey = 'roads_12min_km', rankAsc = false;
+  function buildRank() {
+    var cols = [['short', 'Station'], ['roads_6min_km', '6 min'], ['roads_12min_km', '12 min'], ['riders_wkday', 'Riders']];
+    var val = function (s, k) { return k === 'short' ? s.short : num(s.row[k]); };
+    var list = STATIONS.slice().sort(function (a, b) {
+      var x = val(a, rankKey), y = val(b, rankKey), d;
+      if (rankKey === 'short') d = String(x).localeCompare(String(y)); else d = (x == null ? -1 : x) - (y == null ? -1 : y);
+      return rankAsc ? d : -d;
+    });
+    var h = '<thead><tr>' + cols.map(function (c) {
+      return '<th data-k="' + c[0] + '"' + (c[0] === 'short' ? '' : ' class="v"') + (c[0] === rankKey ? ' aria-sort="' + (rankAsc ? 'ascending' : 'descending') + '"' : '') + '>' +
+        c[1] + (c[0] === rankKey ? (rankAsc ? ' \u25B2' : ' \u25BC') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    h += list.map(function (s) {
+      return '<tr data-id="' + esc(s.id) + '"' + (selected && selected.id === s.id ? ' class="sel"' : '') + ' tabindex="0">' +
+        '<td>' + esc(s.short) + '</td><td class="v">' + f1(s.row.roads_6min_km) + '</td><td class="v">' + f1(s.row.roads_12min_km) + '</td>' +
+        '<td class="v">' + (num(s.row.riders_wkday) == null ? '\u2013' : (num(s.row.riders_wkday) / 1000).toFixed(1) + 'k') + '</td></tr>';
+    }).join('') + '</tbody>';
+    var t = $('rankTable'); if (!t) return; t.innerHTML = h;
+    Array.prototype.forEach.call(t.querySelectorAll('th'), function (th) {
+      th.onclick = function () { var k = th.dataset.k; if (k === rankKey) rankAsc = !rankAsc; else { rankKey = k; rankAsc = k === 'short'; } buildRank(); };
+    });
+    Array.prototype.forEach.call(t.querySelectorAll('tbody tr'), function (tr) {
+      var go = function () { var s = stById[tr.dataset.id]; if (s) select(s, true); };
+      tr.onclick = go; tr.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    });
   }
 
   // ------------------------------------------------------------ legends and station list
@@ -238,10 +267,10 @@
   }
   // ------------------------------------------------------------ station card
   function roadFeats(id) { return L.roads.getSource().getFeatures().filter(function (f) { return f.get('station_id') === id; }); }
-  function roadExtent(id) { var e = ol.extent.createEmpty(); roadFeats(id).forEach(function (f) { ol.extent.extend(e, f.getGeometry().getExtent()); }); return ol.extent.isEmpty(e) ? null : e; }
+  function roadExtent(id) { var e = ol.extent.createEmpty(); roadFeats(id).forEach(function (f) { var g = f.getGeometry(); if (g) ol.extent.extend(e, g.getExtent()); }); return ol.extent.isEmpty(e) ? null : e; }
   function select(s, zoom) {
     selected = s; L.halo.getSource().clear(); styleCache = {}; roadSt = {};
-    renderCard(s);
+    renderCard(s); buildRank();
     if (s.lat != null) {
       var c = ol.proj.fromLonLat([s.lon, s.lat]);
       L.halo.getSource().addFeature(new ol.Feature({ geometry: new ol.geom.Point(c) }));
@@ -250,7 +279,7 @@
     L.roads.changed(); L.stations.changed(); L.circles.changed();
     try { history.replaceState(null, '', '#st-' + encodeURIComponent(s.id)); } catch (e) {}
   }
-  function closeCard() { $('card').hidden = true; selected = null; L.halo.getSource().clear(); styleCache = {}; roadSt = {}; L.roads.changed(); L.stations.changed(); L.circles.changed();
+  function closeCard() { $('card').hidden = true; selected = null; buildRank(); L.halo.getSource().clear(); styleCache = {}; roadSt = {}; L.roads.changed(); L.stations.changed(); L.circles.changed();
     try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   function bar(pct, col) { return '<div class="bar"><i style="width:' + Math.min(100, pct) + '%;background:' + col + '"></i></div>'; }
   function renderCard(s) {
@@ -258,15 +287,31 @@
     h += '<h2><span>' + esc(s.short) + '</span></h2>';
     if (s.name !== s.short) h += '<div class="alt">' + esc(s.name) + '</div>';
     h += '<div class="chips"><span class="chip"><i style="background:' + lineCol(s.line) + '"></i>' + esc(s.line) + ' Line</span>' +
-         (r.ward ? '<span class="chip">Ward: ' + esc(r.ward) + '</span>' : '') + (r.assembly ? '<span class="chip">' + esc(r.assembly) + ' AC</span>' : '') + '</div>';
+         (r.ward ? '<span class="chip">Ward: ' + esc(r.ward) + '</span>' : '') + '</div>';
     h += '<h3>Roads within walking time</h3>';
     h += '<div class="grid2"><div><div class="lab">Within 6 minutes (500 m)</div><div class="big">' + f1(r.roads_6min_km) + ' km</div></div>' +
          '<div><div class="lab">Within 12 minutes (1,000 m)</div><div class="big">' + f1(r.roads_12min_km) + ' km</div></div></div>';
     var T = [['Arterial', 'arterial'], ['Sub-arterial', 'sub_arterial'], ['Collector', 'collector'], ['Local street', 'local'], ['Service road', 'service']];
     h += '<table><tr><td class="small">Road type</td><td class="v small">6 min</td><td class="v small">12 min</td></tr>' +
          T.map(function (t) { return '<tr><td>' + t[0] + '</td><td class="v">' + f1(r[t[1] + '_6min_km']) + '</td><td class="v">' + f1(r[t[1] + '_12min_km']) + '</td></tr>'; }).join('') +
-         '<tr><td>Entrances used (not yet verified)</td><td class="v"></td><td class="v">' + esc(r.entrances) + '</td></tr></table>';
+         '<tr><td>Station entrances</td><td class="v"></td><td class="v">' + esc(r.entrances) + '</td></tr></table>';
     h += '<p class="small">Road km is centreline length, each stretch counted once; roads stand in for the footpaths along them. Stairs, foot-over-bridges and stand-alone paths are used to find the routes but are not counted. Public streets and paths only, at ' + (P.walkSpeedKmh || 5) + ' km/h.</p>';
+    var main6 = ['arterial', 'sub_arterial', 'collector', 'service'].reduce(function (a, k) { return a + (num(r[k + '_6min_km']) || 0); }, 0);
+    h += '<h3>Footpath survey (within 6 minutes)</h3>';
+    h += '<table><tr><td>Main roads, both sides</td><td class="v">' + f1(main6 * 2) + ' km</td></tr>' +
+         '<tr><td>Local streets</td><td class="v">' + f1(r.local_6min_km) + ' km</td></tr></table>';
+    h += '<p class="small">Main roads are surveyed on each side. Local streets 12 m wide or more are also surveyed on each side; narrower ones are surveyed as one line, as shared streets. Widths come from the KSRSAC 2017 road map.</p>';
+    if (num(r.riders_wkday) != null) {
+      var ph = num(r.peak_hour), hr = function (x) { return (x % 12 || 12) + (x < 12 ? ' am' : ' pm'); };
+      h += '<h3>Metro riders</h3>';
+      h += '<div class="grid2"><div><div class="lab">Average weekday</div><div class="big">' + f0(r.riders_wkday) + '</div></div>' +
+           '<div><div class="lab">Rank on the network</div><div class="big">' + esc(r.riders_rank) + ' of 83</div></div></div>';
+      h += '<table><tr><td>Entries / exits a weekday</td><td class="v">' + f0(r.entries_wkday) + ' / ' + f0(r.exits_wkday) + '</td></tr>' +
+           '<tr><td>Average weekend day</td><td class="v">' + f0(r.riders_weekend) + '</td></tr>' +
+           (ph != null ? '<tr><td>Busiest hour</td><td class="v">' + hr(ph) + '\u2013' + hr(ph + 1) + ' (' + f0(r.peak_hour_movements) + ')</td></tr>' : '') +
+           '<tr><td>Morning (7\u201311 am) movements that are entries</td><td class="v">' + Math.round(num(r.am_entry_share) * 100) + '%</td></tr></table>';
+      h += '<p class="small">Entries plus exits, September 2025 weekdays. Source: BMRCL station ridership (RTI), via OpenCity. A high morning entry share means most trips start here.</p>';
+    }
     if (r.notes) h += '<h3>What shapes the reach</h3><ul>' + r.notes.split(' | ').map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
     h += '<div class="actions"><button class="btn primary" id="cZoom">Zoom to roads</button><button class="btn" id="cLink">Copy link</button></div>';
     $('cardBody').innerHTML = h; $('card').hidden = false; $('card').scrollTop = 0;
@@ -316,7 +361,7 @@
     $('lyrCircles').onchange = function (e) { L.circles.setVisible(e.target.checked); };
     $('lyrStations').onchange = function (e) { L.stations.setVisible(e.target.checked); L.lines.setVisible(e.target.checked); L.halo.setVisible(e.target.checked); };
     $('lyrEntr').onchange = function (e) { L.entr.setVisible(e.target.checked); };
-    $('lyrWards').onchange = function (e) { L.wards.setVisible(e.target.checked); L.boundary.setVisible(e.target.checked); };
+    $('lyrWards').onchange = function (e) { L.wards.setVisible(e.target.checked); };
     $('lyrLanduse').onchange = function (e) {
       var on = e.target.checked; L.landuse.setVisible(on); $('luLegend').hidden = !on;
       if (on && !landuseLoaded) {

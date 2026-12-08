@@ -68,3 +68,7 @@ Run of 7 December 2026, all stations combined with each road counted once: 51.6 
 - **Land use:** KSRSAC urban land use 2017, via OpenCity.
 - **Master plan:** Revised Master Plan 2015, georeferenced by volunteers on MapWarper.
 - **Map library:** OpenLayers, BSD 2-Clause licence.
+
+## Metro riders
+
+`data/ridership.csv` holds average weekday and weekend entries and exits per station for September 2025 (BMRCL station ridership released under RTI, via OpenCity). `tools/build_data.py` merges it into `data/stations.csv`; the station card shows it and the Stations table ranks by it.

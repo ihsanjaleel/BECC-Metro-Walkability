@@ -25,7 +25,7 @@ Send me the console output and the `outputs\qa` CSVs after each checkpoint (mark
 | 6 | `06_service_areas.py` | `iso_lines` (reached roads, 6 and 12 min) | **CHECK** `qa\06_solve_log.csv`: every entrance located; reached roads over imagery |
 | 7 | `07_road_access.py` | `reached_roads`, `station_stats`, `qa\07_station_stats.csv` | **CHECK** road and footpath km per station |
 | 8 | `08_export_web.py` | `outputs\web\*.geojson`, `manifest.json` | Then rebuild the viewer data |
-| — | `cleanup_gis.py` (optional) | Deletes old zone layers from the geodatabase; sets up a clean map | Run once, with the project open |
+| — | `cleanup_gis.py` (optional) | Deletes everything in the geodatabase that steps 1–8 no longer produce, empties the scratch geodatabase, compacts, and sets up a clean map | Run after step 8, with the project open |
 
 ## Step 5: what to check
 

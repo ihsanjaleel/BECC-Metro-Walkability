@@ -7,8 +7,8 @@
 <meta name="description" content="Roads within a 6- and 12-minute walk of the metro stations in Bengaluru East City Corporation, measured along public streets and paths, as a proxy for the footpaths people can use to reach the station.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="lib/ol.css?v=3.2">
-<link rel="stylesheet" href="css/style.css?v=3.2">
+<link rel="stylesheet" href="lib/ol.css?v=3.4">
+<link rel="stylesheet" href="css/style.css?v=3.4">
 </head>
 <body>
 <div id="map" aria-label="Map of roads within walking distance of BECC metro stations"></div>
@@ -28,8 +28,14 @@
       <datalist id="stationList"></datalist>
     </div>
     <div class="status" id="status" role="status"></div>
-    <div class="flag">Roads people can reach on foot from each station within the TOD Policy's walking times. Roads stand in for footpaths. Entrances and some street links are not yet verified on site.</div>
+    <div class="flag">Roads people can reach on foot from each station within the TOD Policy's walking times. Roads stand in for footpaths. Click a station for its road reach and metro riders.</div>
 
+
+    <div id="rankBox">
+      <h2 class="layers-title">Stations</h2>
+      <table class="srank" id="rankTable"></table>
+      <div class="hint">Click a heading to sort, a row to open the station. Road km within the walking time; riders = average weekday entries and exits, September 2025.</div>
+    </div>
 
     <div id="tabLayers">
       <h2 class="layers-title">Layers</h2>
@@ -58,11 +64,11 @@
 
       <div class="layer">
         <label class="layer-row"><input type="checkbox" id="lyrEntr" checked><span class="layer-name">Station entrances</span><span class="sw" style="background:#0E0F0F;border-radius:0;width:9px;height:9px;margin-left:auto"></span></label>
-        <div class="hint">Shown when zoomed in. From BMRCL GTFS (unofficial); not yet verified on site.</div>
+        <div class="hint">Shown when zoomed in. From BMRCL GTFS (unofficial).</div>
       </div>
 
       <div class="layer">
-        <label class="layer-row"><input type="checkbox" id="lyrWards" checked><span class="layer-name">BECC boundary and wards</span><span class="sw poly" style="background:#fff;border-color:#0E0F0F;margin-left:auto"></span></label>
+        <label class="layer-row"><input type="checkbox" id="lyrWards"><span class="layer-name">Ward boundaries</span><span class="sw poly" style="background:#fff;border-color:#0E0F0F;margin-left:auto"></span></label>
         <div class="hint">50 wards of Bengaluru East City Corporation (GBA ward delimitation, November 2025). Point at a ward for its name.</div>
       </div>
 
@@ -113,8 +119,8 @@
 
     <h3>Cautions</h3>
     <ul>
-      <li>Station entrances come from an unofficial GTFS feed and have not been checked on site.</li>
-      <li>OpenStreetMap access tags decide what is public. Gates, campus roads and footbridges may be open or closed differently in practice. These links are listed for verification during the field survey.</li>
+      <li>Station entrances come from an unofficial GTFS feed.</li>
+      <li>OpenStreetMap access tags decide what is public. Gates, campus roads and footbridges may be open or closed differently in practice.</li>
       <li>Railway crossings are trusted only where a bridge, underpass or crossing is mapped.</li>
       <li>Land use is from 2017 and many areas have changed since.</li>
       <li>Blue Line (ORR–Airport, under construction) stations are not included.</li>
@@ -123,6 +129,7 @@
     <h3>Sources</h3>
     <ul>
       <li><b>Streets and paths:</b> &copy; OpenStreetMap contributors (ODbL), via the Overpass API, data as of 2 December 2026.</li>
+      <li><b>Metro riders:</b> BMRCL station-wise ridership, average of September 2025 weekdays (released under RTI; via OpenCity).</li>
       <li><b>Stations, entrances and line:</b> BMRCL GTFS (unofficial, Vonter/bmrcl-gtfs, August 2026; OpenStreetMap-based, ODbL).</li>
       <li><b>BECC boundary and wards:</b> GBA ward delimitation, 369 wards (final, November 2025); the 50 East wards.</li>
       <li><b>Land use:</b> KSRSAC urban land use 2017 (via OpenCity), grouped and coloured following URDPFI conventions.</li>
@@ -136,7 +143,7 @@
 
 <div id="coords" class="coords">Move the pointer over the map</div>
 
-<script src="lib/ol.js?v=3.2"></script>
-<script src="js/app.js?v=3.2"></script>
+<script src="lib/ol.js?v=3.4"></script>
+<script src="js/app.js?v=3.4"></script>
 </body>
 </html>

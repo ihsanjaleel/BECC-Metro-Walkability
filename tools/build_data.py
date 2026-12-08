@@ -82,7 +82,13 @@ for _, r in sta.iterrows():
     out.append(dict(station_id=r.station_id, station_name=r.station_name, short_name=r.short_name, line=r.line,
                     latitude=round(r.latitude, 6), longitude=round(r.longitude, 6), ward=r.ward or "", assembly=r.assembly or "",
                     **{k: r[k] for k in keep}, notes=" | ".join(notes)))
-df = pd.DataFrame(out); df.to_csv(OUT + "stations.csv", index=False)
+df = pd.DataFrame(out)
+# short-name corrections and metro ridership (data/ridership.csv, BMRCL September 2025 weekdays)
+SHORT = {"VDHP": "Nallurahalli", "VWIA": "Seetharampalya", "UWVL": "Hopefarm"}
+for k, v in SHORT.items(): df.loc[df.station_id == k, "short_name"] = v
+if os.path.exists(OUT + "ridership.csv"):
+    notes = df.pop("notes"); df = df.merge(pd.read_csv(OUT + "ridership.csv"), on="station_id", how="left"); df["notes"] = notes
+df.to_csv(OUT + "stations.csv", index=False)
 print(df[["station_id", "roads_6min_km", "roads_12min_km", "footpaths_6min_km", "footpaths_12min_km", "notes"]].to_string())
 json.dump(manifest, open(OUT + "analysis_manifest.json", "w"), indent=1)
 cfg = json.load(open(OUT + "config.json"))

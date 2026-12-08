@@ -1,15 +1,15 @@
-"""Clean up the ArcGIS side of the BECC walkability analysis (run once, in the ArcGIS Pro Python window,
-with the project open):
+"""Clean up the ArcGIS side of the BECC walkability analysis, keeping only what the current scripts produce.
+Run in the ArcGIS Pro Python window, with the project open:
 
     exec(open(r"C:\\BECC_TOD\\scripts\\cleanup_gis.py", encoding="utf-8").read())
 
 1. Removes every layer and table from the ACTIVE map (basemaps are kept).
-2. Deletes the feature classes left over from the zone and street-block trials, which nothing uses any more.
-3. Adds a clean set of layers, bottom to top, with simple symbology:
-       BECC wards (grey outline), BECC boundary (black outline),
-       walk links by status (off; for checking), reached roads by time band (on),
-       Purple Line, station entrances, stations (labelled).
-Nothing in data\\, outputs\\ or networks\\ is touched, and the analysis layers can always be rebuilt with steps 1-8.
+2. Deletes from BECC_TOD.gdb every feature class, table and dataset that steps 1-8 do not produce now
+   (zone and street-block trials, partial network builds, temporary copies), empties the scratch geodatabase
+   and compacts BECC_TOD.gdb.
+3. Adds a clean set of layers, bottom to top: BECC wards, BECC boundary, walk links by status (off; for checking),
+   roads within a 6- and 12-minute walk (dark blue / neon blue, as in the viewer), Purple Line, entrances, stations.
+networks\\ (the three walking networks) and data\\ and outputs\\ are not touched.
 """
 import arcpy, os
 import sys, importlib
@@ -19,8 +19,10 @@ if SCRIPTS not in sys.path:
 import config as C
 importlib.reload(C)
 
-OLD = ["iso_polygons", "tod_zones_station", "tod_zones_combined", "access_gain_conditional", "access_gain_unverified",
-       "blocks", "block_zones_station", "block_zones_combined", "nowalk_land", "water_lines", "corridor_buffers"]
+# everything steps 1-8 write to BECC_TOD.gdb; anything else is an earlier version
+KEEP = {"becc_wards", "becc_boundary", "becc_boundary_line", "stations_all", "entrances_all", "stations_scope",
+        "entrances_scope", "metro_lines", "study_area", "walk_links", "railway_lines", "land_areas", "osm_points",
+        "qa_components", "qa_entrances", "qa_gaps", "qa_rail_crossings", "iso_lines", "reached_roads", "station_stats"}
 
 aprx = arcpy.mp.ArcGISProject("CURRENT")
 m = aprx.activeMap or aprx.listMaps()[0]
@@ -38,17 +40,30 @@ for t in m.listTables():
     n += 1
 print(f"Removed {n} layers / tables from the map")
 
-# ---------------------------------------------------------------- 2. delete old feature classes
-for name in OLD:
-    p = C.fc(name)
-    if arcpy.Exists(p):
-        arcpy.management.Delete(p)
-        print("  deleted", name)
+# ---------------------------------------------------------------- 2. delete everything the current steps do not produce
 arcpy.env.workspace = C.GDB
-for ds in arcpy.ListDatasets("Net_*") or []:          # partial network builds from the first step 4 attempt
+gone = []
+for ds in arcpy.ListDatasets() or []:                 # feature datasets and network datasets (old Net_* builds)
     arcpy.management.Delete(os.path.join(C.GDB, ds))
-    print("  deleted", ds)
+    gone.append(ds)
+for name in (arcpy.ListFeatureClasses() or []) + (arcpy.ListTables() or []):
+    if name.lower() not in KEEP:
+        arcpy.management.Delete(os.path.join(C.GDB, name))
+        gone.append(name)
+print("Deleted from BECC_TOD.gdb:", ", ".join(gone) if gone else "nothing")
+missing = sorted(k for k in KEEP if not arcpy.Exists(C.fc(k)))
+if missing:
+    print("Not found (made by a step not run since):", ", ".join(missing))
+scratch = arcpy.env.scratchGDB
+arcpy.env.workspace = scratch
+n = 0
+for name in (arcpy.ListFeatureClasses() or []) + (arcpy.ListTables() or []) + (arcpy.ListDatasets() or []):
+    arcpy.management.Delete(os.path.join(scratch, name))
+    n += 1
+print(f"Emptied the scratch geodatabase ({n} items)")
 arcpy.env.workspace = None
+arcpy.management.Compact(C.GDB)
+print("Compacted BECC_TOD.gdb")
 
 
 # ---------------------------------------------------------------- 3. add a clean set of layers
@@ -118,7 +133,7 @@ if lk:
 rr = add("reached_roads")
 if rr:
     rr.name = "Roads within a 6- and 12-minute walk"
-    unique(rr, "band", {"0-6 min": "#E72463", "6-12 min": "#2ACAD9"}, {"0-6 min": 3, "6-12 min": 2})
+    unique(rr, "band", {"0-6 min": "#1F3E96", "6-12 min": "#2ACAD9"}, {"0-6 min": 3, "6-12 min": 2})
 ml = add("metro_lines")
 if ml:
     ml.name = "Purple Line"
