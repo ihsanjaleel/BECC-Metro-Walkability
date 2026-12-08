@@ -289,8 +289,8 @@
     h += '<div class="chips"><span class="chip"><i style="background:' + lineCol(s.line) + '"></i>' + esc(s.line) + ' Line</span>' +
          (r.ward ? '<span class="chip">Ward: ' + esc(r.ward) + '</span>' : '') + '</div>';
     h += '<h3>Roads within walking time</h3>';
-    h += '<div class="grid2"><div><div class="lab">Within 6 minutes (500 m)</div><div class="big">' + f1(r.roads_6min_km) + ' km</div></div>' +
-         '<div><div class="lab">Within 12 minutes (1,000 m)</div><div class="big">' + f1(r.roads_12min_km) + ' km</div></div></div>';
+    h += '<div class="grid2"><div><div class="lab">6-minute walk (500 m)</div><div class="big">' + f1(r.roads_6min_km) + ' km</div></div>' +
+         '<div><div class="lab">12-minute walk (1 km)</div><div class="big">' + f1(r.roads_12min_km) + ' km</div></div></div>';
     var T = [['Arterial', 'arterial'], ['Sub-arterial', 'sub_arterial'], ['Collector', 'collector'], ['Local street', 'local'], ['Service road', 'service']];
     h += '<table><tr><td class="small">Road type</td><td class="v small">6 min</td><td class="v small">12 min</td></tr>' +
          T.map(function (t) { return '<tr><td>' + t[0] + '</td><td class="v">' + f1(r[t[1] + '_6min_km']) + '</td><td class="v">' + f1(r[t[1] + '_12min_km']) + '</td></tr>'; }).join('') +
@@ -302,14 +302,18 @@
          '<tr><td>Local streets</td><td class="v">' + f1(r.local_6min_km) + ' km</td></tr></table>';
     h += '<p class="small">Main roads are surveyed on each side. Local streets 12 m wide or more are also surveyed on each side; narrower ones are surveyed as one line, as shared streets. Widths come from the KSRSAC 2017 road map.</p>';
     if (num(r.riders_wkday) != null) {
-      var ph = num(r.peak_hour), hr = function (x) { return (x % 12 || 12) + (x < 12 ? ' am' : ' pm'); };
+      var ph = num(r.peak_hour);
+      var hr = function (x) { return (x % 12 || 12); }, ap = function (x) { return x < 12 ? ' am' : ' pm'; };
+      var busy = ph == null ? '' : (ap(ph) === ap(ph + 1) ? hr(ph) + '\u2013' + hr(ph + 1) + ap(ph) : hr(ph) + ap(ph) + '\u2013' + hr(ph + 1) + ap(ph + 1));
       h += '<h3>Metro riders</h3>';
       h += '<div class="grid2"><div><div class="lab">Average weekday</div><div class="big">' + f0(r.riders_wkday) + '</div></div>' +
-           '<div><div class="lab">Rank on the network</div><div class="big">' + esc(r.riders_rank) + ' of 83</div></div></div>';
-      h += '<table><tr><td>Entries / exits a weekday</td><td class="v">' + f0(r.entries_wkday) + ' / ' + f0(r.exits_wkday) + '</td></tr>' +
+           '<div><div class="lab">Network rank</div><div class="big">' + esc(r.riders_rank) + ' <span class="of">of 83</span></div></div></div>';
+      h += '<table class="kv">' +
+           '<tr><td>Entries</td><td class="v">' + f0(r.entries_wkday) + '</td></tr>' +
+           '<tr><td>Exits</td><td class="v">' + f0(r.exits_wkday) + '</td></tr>' +
            '<tr><td>Average weekend day</td><td class="v">' + f0(r.riders_weekend) + '</td></tr>' +
-           (ph != null ? '<tr><td>Busiest hour</td><td class="v">' + hr(ph) + '\u2013' + hr(ph + 1) + ' (' + f0(r.peak_hour_movements) + ')</td></tr>' : '') +
-           '<tr><td>Morning (7\u201311 am) movements that are entries</td><td class="v">' + Math.round(num(r.am_entry_share) * 100) + '%</td></tr></table>';
+           (ph != null ? '<tr><td>Busiest hour</td><td class="v">' + busy + '</td></tr><tr><td>Movements in the busiest hour</td><td class="v">' + f0(r.peak_hour_movements) + '</td></tr>' : '') +
+           '<tr><td>Entries in the morning (7\u201311 am)</td><td class="v">' + Math.round(num(r.am_entry_share) * 100) + '%</td></tr></table>';
       h += '<p class="small">Entries plus exits, September 2025 weekdays. Source: BMRCL station ridership (RTI), via OpenCity. A high morning entry share means most trips start here.</p>';
     }
     if (r.notes) h += '<h3>What shapes the reach</h3><ul>' + r.notes.split(' | ').map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
